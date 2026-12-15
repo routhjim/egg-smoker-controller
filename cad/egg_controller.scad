@@ -109,8 +109,11 @@ nozzle_sleeve   = 24;     // length of the end that slides over the funnel's stu
 bolt_r      = 1.55;   // radius of the rod's round section
 bolt_e      = 0.45;   // how far off-centre it turns: the rod is 2*(bolt_r + bolt_e) = 4.0 mm across the thread
 bolt_pitch  = 1.6;
-bolt_fit    = 0.2;    // clearance in the nut, on the radius. Raise it if the nut is tight, lower it if it rattles
-bolt_len    = 54;     // threaded length under the head: the thicker corners of the stack are 41.5 mm
+bolt_fit    = 0.4;    // clearance in the nut, on the radius. Raise it if the nut is tight, lower it if it rattles.
+                      // (0.2 was too tight when printed.)
+bolt_len    = 54;     // length under the head: the thicker corners of the stack are 41.5 mm
+bolt_thread = 20;     // only this much at the end is threaded; the rest is a plain 4 mm shank. The nut
+                      // stops where the thread ends, 34 mm from the head, and the thinner corners are 38.5 mm
 nut_phase   = 0;      // only for check_bolt_nut: turns the nut to where it would sit on the thread
 bolt_flat   = 1.55;   // the rod is trimmed flat this far above and below its centre, to sit on the bed
 nut_d       = 14;
@@ -750,7 +753,8 @@ module lobe_thread(len, r) {
 module stack_bolt() {
     intersection() {
         union() {
-            rotate([0, 90, 0]) lobe_thread(bolt_len - 2, bolt_r);
+            rotate([0, 90, 0]) cylinder(r = bolt_r + bolt_e, h = bolt_len - bolt_thread + eps, $fn = 36);      // plain shank
+            translate([bolt_len - bolt_thread, 0, 0]) rotate([0, 90, 0]) lobe_thread(bolt_thread - 2, bolt_r);    // threaded end
             translate([bolt_len - 2 - eps, 0, 0]) rotate([0, 90, 0])                    // plain lead-in so the nut starts easily
                 cylinder(r1 = bolt_r - bolt_e, r2 = bolt_r - bolt_e - 0.5, h = 2, $fn = 36);
             translate([-3, 0, -bolt_flat]) linear_extrude(2*bolt_flat) hull()            // head
@@ -911,7 +915,7 @@ else if (part == "check_bolts") intersection() {                   // must be em
 }
 else if (part == "check_bolt_nut") intersection() {                // must be empty: the nut turns on the bolt with clearance all round
     rotate([0, -90, 0]) stack_bolt();
-    translate([0, 0, 20]) rotate(nut_phase) stack_nut();
+    translate([0, 0, bolt_len - bolt_thread + 6]) rotate(nut_phase) stack_nut();   // nut_phase = 45 puts it in step with the thread here
 }
 else if (part == "clamp_demo") {                                   // picture only: one corner, clip and wedge
     color("dimgray") translate([0, 0, -spacer_thk - fan_thk]) difference() {
