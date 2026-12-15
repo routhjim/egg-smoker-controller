@@ -8,7 +8,7 @@
 // Print everything in PETG or ASA/ABS. The vent plate touches the grill: ASA/ABS preferred, never PLA.
 
 check_th = 0;   // disc angle for check_damper, 0 (open) .. lever_travel (shut)
-part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | vent_fit_test | coupler | clamp_set | clamp_top | clamp_bottom | clamp_wedge | stack_pin_top | stack_pin_bottom | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
+part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | vent_fit_test | coupler | nozzle_adapter | nozzle_test | bolt_set | stack_bolt | stack_nut | clamp_set | clamp_top | clamp_bottom | clamp_wedge | stack_pin_top | stack_pin_bottom | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
                    // (box | lid | lid_oled | fit_test are the case for the two bought boards, see docs/plug-together.md)
 
 $fn = 96;
@@ -87,6 +87,34 @@ wedge_w      = 8.4;
 wedge_lead   = 6;     // how far the wedge's tip passes the jaw when everything is nominal
 wedge_spare  = 5;     // extra length before the head, for a stack thinner than drawn
 pin_d        = 4.0;   // alignment pins for the 4.5 mm bolt holes
+
+/* [Nozzle adapter: screws into the metal fan adapter already on the grill] */
+// Copies the threaded neck of the old blower, so the metal adapter that screwed onto that
+// blower screws onto this instead. The other end sleeves over the funnel's stub.
+// Measured on the old unit with a ruler: 1.25 in across the plain part, 1.375 in across the
+// threads, a thread every 1/8 in, each about 1/16 in thick. Ruler figures: print nozzle_test first.
+nozzle_root_d   = 31.75;  // across the neck between the threads
+nozzle_thread_d = 34.93;  // across the thread crests
+nozzle_pitch    = 3.175;  // distance from one ridge to the next
+nozzle_turns    = 3.5;
+nozzle_lead     = 3;      // plain length at the tip, before the thread starts
+nozzle_shrink   = 0.3;    // taken off both diameters: printed outside threads come out a little large
+nozzle_crest    = 0.9;    // width of the flat top of the ridge; with its sloping sides it averages about 1.4 mm thick
+nozzle_sleeve   = 24;     // length of the end that slides over the funnel's stub
+
+/* [Printed bolts and nuts for the stack] */
+// A 4 mm rod is too thin for a normal printed thread, so this one is a rounded single ridge
+// (a circle turned off-centre as it rises), which prints cleanly at this size. The bolt prints
+// lying down, so its layers run along it and it is strong in tension; the nut prints flat.
+bolt_r      = 1.55;   // radius of the rod's round section
+bolt_e      = 0.45;   // how far off-centre it turns: the rod is 2*(bolt_r + bolt_e) = 4.0 mm across the thread
+bolt_pitch  = 1.6;
+bolt_fit    = 0.2;    // clearance in the nut, on the radius. Raise it if the nut is tight, lower it if it rattles
+bolt_len    = 54;     // threaded length under the head: the thicker corners of the stack are 41.5 mm
+nut_phase   = 0;      // only for check_bolt_nut: turns the nut to where it would sit on the thread
+bolt_flat   = 1.55;   // the rod is trimmed flat this far above and below its centre, to sit on the bed
+nut_d       = 14;
+nut_h       = 7;
 
 /* [Electronics case] */
 // This first case is for the plug-together alternative (two purchased boards). The case for the
@@ -666,6 +694,92 @@ module placed_clamps(back = 0, pins = true, wedges_only = false, clips_only = fa
     }
 }
 
+// ---------------------------------------------------------------- nozzle adapter
+// One ridge wound round the neck. Its underside (as printed, sleeve end down) slopes, steeply,
+// so it prints without supports; its top side is nearly square, like the original's fins.
+module nozzle_ridge(len, pitch) {
+    rr = (nozzle_root_d - nozzle_shrink)/2; rc = (nozzle_thread_d - nozzle_shrink)/2; d = rc - rr;
+    lo = 0.8; up = 0.2; n = 90;
+    function rad(a) = a < lo ? rr + d*a/lo : a < lo + nozzle_crest ? rc
+                    : a < lo + nozzle_crest + up ? rc - d*(a - lo - nozzle_crest)/up
+                    : rr - 0.4;                      // between ridges this stays inside the neck's wall, so the two join cleanly
+    linear_extrude(height = len, twist = -360*len/pitch, slices = ceil(len/0.2), convexity = 6)
+        polygon([for (i = [0 : n - 1]) let(a = pitch*i/n, t = -360*i/n) [rad(a)*cos(t), rad(a)*sin(t)]]);
+}
+
+// sl = length of the sleeve end; pitch = thread pitch. Print sleeve end down, no supports.
+module nozzle_body(sl, pitch) {
+    ri = (stub_od + coupler_fit)/2; ro = ri + coupler_wall;
+    rn = (nozzle_root_d - nozzle_shrink)/2; rb = rn - funnel_wall;
+    zc = sl + (ro - rn);                                   // where the cone ends and the neck begins
+    zt = zc + nozzle_turns*pitch + nozzle_lead;
+    d  = (nozzle_thread_d - nozzle_root_d)/2;
+    difference() {
+        union() {
+            rotate_extrude() polygon([[0, 0], [ro, 0], [ro, sl], [rn, zc], [rn, zt - 0.8], [rn - 0.8, zt], [0, zt]]);
+            translate([0, 0, zc - d - 0.7]) nozzle_ridge(nozzle_turns*pitch + d + 0.7, pitch);   // starts buried in the cone, so it has no overhang
+        }
+        // the hollow: socket for the funnel's stub, a 45 degree seat, then the bore
+        rotate_extrude() polygon([[0, -1], [ri, -1], [ri, sl], [rb, sl + (ri - rb)], [rb, zt + 1], [0, zt + 1]]);
+    }
+}
+
+module nozzle_adapter() { nozzle_body(nozzle_sleeve, nozzle_pitch); }
+
+// Just the threaded neck on a short ring: a quick print to try in the metal adapter first.
+module nozzle_test() { nozzle_body(3, nozzle_pitch); }
+
+// ---------------------------------------------------------------- printed bolts and nuts
+module lobe_thread(len, r) {
+    linear_extrude(height = len, twist = -360*len/bolt_pitch, slices = ceil(len/0.2), convexity = 6)
+        translate([bolt_e, 0]) circle(r = r, $fn = 24);
+}
+
+// Bolt with a flat head, drawn lying along +X as it prints. No supports.
+module stack_bolt() {
+    intersection() {
+        union() {
+            rotate([0, 90, 0]) lobe_thread(bolt_len - 2, bolt_r);
+            translate([bolt_len - 2 - eps, 0, 0]) rotate([0, 90, 0])                    // plain lead-in so the nut starts easily
+                cylinder(r1 = bolt_r - bolt_e, r2 = bolt_r - bolt_e - 0.5, h = 2, $fn = 36);
+            translate([-3, 0, -bolt_flat]) linear_extrude(2*bolt_flat) hull()            // head
+                for (y = [-4, 4]) translate([1.5, y]) circle(d = 3, $fn = 24);
+        }
+        translate([-4, -10, -bolt_flat]) cube([bolt_len + 8, 20, 2*bolt_flat]);
+    }
+}
+
+// Thumb nut. Print flat.
+module stack_nut() {
+    difference() {
+        linear_extrude(nut_h) difference() {
+            circle(d = nut_d);
+            for (i = [0 : 5]) rotate(i*60) translate([nut_d/2 + 1.2, 0]) circle(d = 4.4, $fn = 24);   // finger scallops
+        }
+        translate([0, 0, -1]) lobe_thread(nut_h + 2, bolt_r + bolt_fit);
+        translate([0, 0, -eps]) cylinder(r1 = bolt_r + bolt_e + 0.7, r2 = bolt_r + bolt_e, h = 0.8, $fn = 36);
+        translate([0, 0, nut_h - 0.8 + eps]) cylinder(r1 = bolt_r + bolt_e, r2 = bolt_r + bolt_e + 0.7, h = 0.8, $fn = 36);
+    }
+}
+
+// Four bolts and four nuts, laid out to print in one go.
+module bolt_set() {
+    for (i = [0 : 3]) {
+        translate([0, i*14, bolt_flat]) stack_bolt();
+        translate([bolt_len + 14, i*17 + 1, 0]) stack_nut();
+    }
+}
+
+// Bolts and nuts as fitted: heads on the funnel's flange, nuts on the fan side.
+module placed_bolts() {
+    zt = plate_thk + flange_thk;
+    for (sx = [-1, 1], sy = [-1, 1]) translate([sx*fan_hole_pitch/2, sy*fan_hole_pitch/2, 0]) {
+        T = sy > 0 ? stack_top : stack_bottom;
+        color("white") translate([0, 0, zt + 0.02]) rotate(atan2(-sx, -sy)) rotate([0, 90, 0]) stack_bolt();   // head lies across the corner, clear of the cone
+        color("gold") translate([0, 0, zt - T - nut_h - 0.02]) stack_nut();
+    }
+}
+
 // ---------------------------------------------------------------- preview
 module fan_mock() {
     color("dimgray") difference() {
@@ -724,6 +838,41 @@ else if (part == "clamp_wedge") clamp_wedge();
 else if (part == "stack_pin_top") translate([0, 0, pin_d/2 - 0.5]) stack_pin(stack_top);
 else if (part == "stack_pin_bottom") translate([0, 0, pin_d/2 - 0.5]) stack_pin(stack_bottom);
 else if (part == "clamp_set") clamp_set();
+else if (part == "nozzle_adapter") nozzle_adapter();
+else if (part == "nozzle_test") nozzle_test();
+else if (part == "stack_bolt") translate([0, 0, bolt_flat]) stack_bolt();
+else if (part == "stack_nut") stack_nut();
+else if (part == "bolt_set") bolt_set();
+else if (part == "bolt_demo") {                                    // picture only
+    color("dimgray") translate([0, 0, -spacer_thk - fan_thk]) difference() {
+        linear_extrude(fan_thk) rsq(fan_size, corner_r); translate([0, 0, -1]) cylinder(d = fan_bore, h = fan_thk + 2); bolt_holes(fan_thk); }
+    color("orange") translate([0, 0, -spacer_thk]) spacer();
+    color("orange") damper_plate();
+    color("darkorange") translate([0, 0, plate_thk]) funnel();
+    color("steelblue") translate([0, fan_size/2, -spacer_thk - fan_thk]) mirror([0, 0, 1]) pcb_box(case_depth_deep);
+    placed_bolts();
+}
+else if (part == "check_bolts") intersection() {                   // must be empty: printed bolts and nuts touch nothing they should not
+    placed_bolts();
+    union() {
+        translate([0, 0, -spacer_thk - fan_thk]) difference() {
+            linear_extrude(fan_thk) rsq(fan_size, corner_r);
+            translate([0, 0, -1]) cylinder(d = fan_bore, h = fan_thk + 2);
+            bolt_holes(fan_thk, 4.3);                               // a fan's holes are a little smaller than the printed parts'
+        }
+        translate([0, 0, -spacer_thk]) spacer();
+        damper_plate();
+        translate([0, 0, plate_thk]) funnel();
+        translate([0, fan_size/2, -spacer_thk - fan_thk]) mirror([0, 0, 1]) {
+            pcb_box(case_depth_deep);
+            translate([pb_o[0], pb_o[1], case_floor]) pcb_mock();
+        }
+    }
+}
+else if (part == "check_bolt_nut") intersection() {                // must be empty: the nut turns on the bolt with clearance all round
+    rotate([0, -90, 0]) stack_bolt();
+    translate([0, 0, 20]) rotate(nut_phase) stack_nut();
+}
 else if (part == "clamp_demo") {                                   // picture only: one corner, clip and wedge
     color("dimgray") translate([0, 0, -spacer_thk - fan_thk]) difference() {
         linear_extrude(fan_thk) rsq(fan_size, corner_r); translate([0, 0, -1]) cylinder(d = fan_bore, h = fan_thk + 2); bolt_holes(fan_thk); }

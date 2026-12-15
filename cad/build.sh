@@ -5,9 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p ../stl ../docs
-for p in spacer damper_plate shutter_disc funnel vent_plate vent_fit_test coupler clamp_set clamp_top clamp_bottom clamp_wedge stack_pin_top stack_pin_bottom box lid lid_oled fit_test box_pcb box_pcb_deep lid_pcb lid_pcb_oled lid_pcb_oled_generic; do
+for p in spacer damper_plate shutter_disc funnel vent_plate vent_fit_test coupler nozzle_adapter nozzle_test bolt_set stack_bolt stack_nut clamp_set clamp_top clamp_bottom clamp_wedge stack_pin_top stack_pin_bottom box lid lid_oled fit_test box_pcb box_pcb_deep lid_pcb lid_pcb_oled lid_pcb_oled_generic; do
     echo "== $p"
-    openscad -q -D "part=\"$p\"" "$@" -o "../stl/$p.stl" egg_controller.scad
+    openscad -q -D "part=\"$p\"" "$@" --export-format binstl -o "../stl/$p.stl" egg_controller.scad
 done
 if command -v xvfb-run >/dev/null; then X="xvfb-run -a"; else X=""; fi
 $X openscad -q -D 'part="assembly"' "$@" --imgsize=1600,1200 --camera=0,0,0,68,0,35,500 --viewall --autocenter \
