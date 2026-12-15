@@ -215,7 +215,7 @@ $('save').onclick=async()=>{const o={unitC:$('unitC').value};FIELDS.forEach(f=>o
 $('wifi').onclick=async()=>{if(!$('ssid').value)return;try{await api('/api/wifi',{ssid:$('ssid').value,pass:$('pass').value})}catch(e){}
   $('net').textContent='Saved. The controller is restarting and will join that network; if it cannot, its hotspot comes back.'};
 $('tblD').ontoggle=drawHistory;
-poll();pollH();setInterval(poll,2000);setInterval(pollH,30000);
+poll();pollH();setInterval(poll,1000);setInterval(pollH,30000);
 </script>
 </body>
 </html>
