@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p ../stl ../docs
-for p in spacer damper_plate shutter_disc funnel vent_plate coupler box lid lid_oled fit_test box_pcb box_pcb_deep lid_pcb lid_pcb_oled lid_pcb_oled_generic; do
+for p in spacer damper_plate shutter_disc funnel vent_plate vent_fit_test coupler box lid lid_oled fit_test box_pcb box_pcb_deep lid_pcb lid_pcb_oled lid_pcb_oled_generic; do
     echo "== $p"
     openscad -q -D "part=\"$p\"" "$@" -o "../stl/$p.stl" egg_controller.scad
 done

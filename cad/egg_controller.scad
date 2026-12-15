@@ -8,7 +8,7 @@
 // Print everything in PETG or ASA/ABS. The vent plate touches the grill: ASA/ABS preferred, never PLA.
 
 check_th = 0;   // disc angle for check_damper, 0 (open) .. lever_travel (shut)
-part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | coupler | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
+part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | vent_fit_test | coupler | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
                    // (box | lid | lid_oled | fit_test are the case for the two bought boards, see docs/plug-together.md)
 
 $fn = 96;
@@ -50,12 +50,17 @@ stub_od    = 38.0;  // fits 1.5 in (38 mm) ID hose; change to suit your hose
 stub_id    = 33.6;
 stub_len   = 28;
 
-/* [Vent plate: replaces/slides in beside the egg's draft door] */
-// MEASURE YOUR EGG. Slide the stock draft door out and copy its width, height and thickness.
-// Defaults are a starting guess for a Large/Medium Big Green Egg (opening about 100 x 53 mm).
-vent_w        = 140;
-vent_h        = 64;
-vent_t        = 2.0;
+/* [Vent plate: slides into the egg's draft door track, beside the door] */
+// Sized like the fan adapter plates sold for a Large / Medium Big Green Egg: Flame Boss lists
+// its Large plate as 3-5/8 in wide x 3 in high (92 x 76 mm) and Auber's is 77 mm high for an
+// "80 mm tall sliding damper". Those are sheet metal, so the edges that ride in the track are
+// kept thin here and only the middle is thickened. Not measured on a grill: print vent_fit_test
+// first, and if it does not fit, measure the stock door's height and thickness and change these.
+vent_w        = 92;     // width along the track; the door closes up against one end
+vent_h        = 76.5;   // height: must match the track
+vent_t        = 1.6;    // thickness of the edges that ride in the track
+vent_edge     = 10;     // how far in from each edge the plate stays that thin
+vent_pad_t    = 3.2;    // thickness of the middle, for stiffness (flat plate only)
 vent_corner   = 3;
 vent_stub_len = 30;
 vent_curve_r  = 0;    // 0 = flat (flexes into a curved track). Otherwise radius of the door track in mm.
@@ -233,11 +238,21 @@ module vent_plate() {
     difference() {
         union() {
             vent_plate_blank();
+            if (vent_curve_r <= 0 && vent_pad_t > vent_t)
+                linear_extrude(vent_pad_t) rsq([vent_w - 2*vent_edge, vent_h - 2*vent_edge], vent_corner);
             cylinder(d1 = stub_od + 10, d2 = stub_od, h = vent_t + 5);
             cylinder(d = stub_od, h = vent_t + vent_stub_len - 1);
             translate([0, 0, vent_t + vent_stub_len - 1 - eps]) cylinder(d1 = stub_od, d2 = stub_od - 1.2, h = 1);
         }
         translate([0, 0, -vent_w]) cylinder(d = stub_id, h = 2*vent_w);
+    }
+}
+
+// A thin outline of the vent plate: a few minutes' print to try in the track before the real one.
+module vent_fit_test() {
+    linear_extrude(vent_t) difference() {
+        rsq([vent_w, vent_h], vent_corner);
+        rsq([vent_w - 14, vent_h - 14], vent_corner);
     }
 }
 
@@ -607,6 +622,7 @@ else if (part == "damper_plate") damper_plate();
 else if (part == "shutter_disc") shutter_disc();
 else if (part == "funnel") funnel();
 else if (part == "vent_plate") vent_plate();
+else if (part == "vent_fit_test") vent_fit_test();
 else if (part == "coupler") coupler();
 else if (part == "box") box();
 else if (part == "lid") translate([0, 0, lid_thk]) rotate([180, 0, 0]) lid();

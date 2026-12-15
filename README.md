@@ -65,7 +65,8 @@ STLs are in `stl/`, generated from `cad/egg_controller.scad`. All print without 
 | `damper_plate.stl` | Flat | Plain plate with four windows |
 | `funnel.stl` | Flange down | |
 | `coupler.stl` | Upright | Joins funnel to vent plate. Skip it if you would rather use 38 mm hose |
-| `vent_plate.stl` | Plate down | **Measure your grill first**, see below |
+| `vent_plate.stl` | Plate down | Slides into the grill's draft door track. Sized for a Big Green Egg; see below |
+| `vent_fit_test.stl` | Flat | Thin outline of the vent plate, to try in the track first |
 
 `stl/plates_x1c/` has everything except the vent plate laid out on two 256 mm build plates: `plate_1.stl` (funnel, spacer, damper plate) and `plate_2.stl` (deep box, shutter disc, display lid, coupler).
 
@@ -75,16 +76,24 @@ The other files in `stl/` (`box.stl`, `lid.stl`, `lid_oled.stl`, `fit_test.stl`)
 
 **If the lever clicks too hard or too soft:** `finger_thk` (the springy strip in the lever, 1.2 mm) and `ridge_h` (ridge height, 1.0 mm) near the top of the CAD file set the feel. Thinner finger or lower ridges = softer.
 
-### Fit the vent plate to your grill
+### The vent plate
 
-`vent_plate.stl` is a **placeholder** (140 × 64 × 2 mm). I could not find published dimensions for the bottom vent of the Louisiana Grills 24" kamado (K24), so three measurements are needed: slide the vent door fully open, then measure the **width and height of the door** that slides in the track, and its **thickness**. Regenerate with:
+![Vent plate](docs/vent_plate.png)
+
+`vent_plate.stl` is sized like the fan adapter plates sold for a Large or Medium Big Green Egg: **92 mm wide, 76.5 mm high, and 1.6 mm thick at the edges** that ride in the draft door's track, thickened to 3.2 mm in the middle. Flame Boss lists its Large plate as 3-5/8" wide by 3" high, and Auber's is 77 mm high for an "80 mm tall sliding damper".
+
+**It has not been tried on a grill, and this grill is not a Big Green Egg.** Owners report that the lower vent on the Pit Boss / Louisiana Grills 24" kamado is a different size from other brands', so print **`vent_fit_test.stl`** first. It is a thin outline of the plate and takes a few minutes.
+
+To fit it, slide the draft door open, slide the plate into the same track from the open end with the stub pointing out, and close the door up against the plate's edge. Tape the joint between door and plate.
+
+If the outline is too tall, too short or too thick for the track, measure the stock door's **height** and **thickness** and regenerate:
 
 ```
 cd cad
-./build.sh -D vent_w=YOUR_WIDTH -D vent_h=YOUR_HEIGHT -D vent_t=YOUR_THICKNESS
+./build.sh -D vent_h=YOUR_HEIGHT -D vent_t=YOUR_THICKNESS
 ```
 
-The plate slides into the same track as the door. If the track is curved, a 2 mm PETG plate flexes into it; if yours will not, set `vent_curve_r` to the track radius in mm to print it pre-curved (that version prints standing on a long edge). `stub_od` sets the hose size.
+`vent_w` changes the width, which only needs to cover the opening the door leaves. If the track is curved and the flat plate will not go in, set `vent_curve_r` to the track radius in mm to print it pre-curved (that version prints standing on a long edge). `stub_od` sets the hose size.
 
 ## Wiring it up
 
@@ -200,7 +209,7 @@ Not checked:
 - **The printed parts.** None has been reported as printed and fitted. The lever's click is a calculated guess (about 0.7 mm of flex in a 1.2 mm strip); it may need the adjustment described under Printed parts.
 - **The display lid's window position.** The module's outline and screen size are published; where the lit area sits on the board is not, and the 6.8 mm used is an estimate. Check it as described under [The display](#the-display).
 - **How well the printed shutter seals**, and how much air escapes through the lever slot when the fan runs.
-- **The vent plate dimensions are a placeholder.** Measure your grill.
+- **The vent plate on this grill.** It is sized from published Big Green Egg adapter plates, not from a measurement of the Louisiana Grills K24, whose lower vent is reported to differ. Try `vent_fit_test.stl` first.
 - **The PID defaults and the "6 clicks" starting point come from a rough model of a kamado.** Your grill is the real test.
 
 ## The display
