@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+pcb/work/
+*-backups/
+*.kicad_prl
+fp-info-cache
+*.lck
+~*
+.DS_Store
+Thumbs.db
+build/
