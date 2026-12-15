@@ -760,17 +760,39 @@ module stack_bolt() {
     }
 }
 
-// Thumb nut. Print flat.
-module stack_nut() {
+// Thumb nut. Print flat. fit = clearance on the bolt's radius; pips = dots on the top face, to tell test nuts apart.
+module stack_nut(fit = bolt_fit, pips = 0) {
     difference() {
         linear_extrude(nut_h) difference() {
             circle(d = nut_d);
             for (i = [0 : 5]) rotate(i*60) translate([nut_d/2 + 1.2, 0]) circle(d = 4.4, $fn = 24);   // finger scallops
         }
-        translate([0, 0, -1]) lobe_thread(nut_h + 2, bolt_r + bolt_fit);
+        translate([0, 0, -1]) lobe_thread(nut_h + 2, bolt_r + fit);
+        if (pips > 0) for (k = [0 : pips - 1]) rotate(30 + k*60) translate([5.2, 0, nut_h - 0.6]) cylinder(d = 1.4, h = 1, $fn = 16);
         translate([0, 0, -eps]) cylinder(r1 = bolt_r + bolt_e + 0.7, r2 = bolt_r + bolt_e, h = 0.8, $fn = 36);
         translate([0, 0, nut_h - 0.8 + eps]) cylinder(r1 = bolt_r + bolt_e, r2 = bolt_r + bolt_e + 0.7, h = 0.8, $fn = 36);
     }
+}
+
+// The same thumb nut with a plain hole for a metal M4 screw or threaded rod: tap it M4, or let the
+// screw cut its own thread. 3.3 mm is the M4 tap drill; small holes print a little undersize, hence the allowance.
+m4_pilot_d = 3.5;
+module stack_nut_m4() {
+    difference() {
+        linear_extrude(nut_h) difference() {
+            circle(d = nut_d);
+            for (i = [0 : 5]) rotate(i*60) translate([nut_d/2 + 1.2, 0]) circle(d = 4.4, $fn = 24);
+        }
+        translate([0, 0, -1]) cylinder(d = m4_pilot_d, h = nut_h + 2, $fn = 32);
+        translate([0, 0, -eps]) cylinder(d1 = 4.6, d2 = m4_pilot_d, h = 0.8, $fn = 32);
+    }
+}
+
+// Four nuts with more and more clearance, marked with one to four dots: find the one that turns
+// freely on a printed bolt without wobbling, then set bolt_fit to its value.
+nut_test_fits = [0.3, 0.4, 0.5, 0.6];
+module nut_fit_test() {
+    for (i = [0 : len(nut_test_fits) - 1]) translate([i*17, 0, 0]) stack_nut(nut_test_fits[i], i + 1);
 }
 
 // Four bolts and four nuts, laid out to print in one go.
@@ -806,7 +828,8 @@ module fan_mock() {
 module placed_disc(th, body = true, pip = true) { rotate(th) mirror([0, 0, 1]) shutter_disc(body, pip); }
 
 // two_board = true shows the case for the plug-together alternative instead of the custom board's.
-module assembly(explode = 0, two_board = false, clamps = true) {
+// grill_end = "nozzle": the threaded adapter for a metal fan adapter on the grill; "plate": coupler and vent plate.
+module assembly(explode = 0, two_board = false, clamps = true, grill_end = "nozzle") {
     e = explode;
     if (clamps && e == 0) placed_clamps(pins = false);
     translate([0, 0, -spacer_thk - fan_thk - e]) fan_mock();
@@ -815,8 +838,10 @@ module assembly(explode = 0, two_board = false, clamps = true) {
     color("orange") translate([0, 0, 0.4*e]) damper_plate();
     color("darkorange", 0.9) translate([0, 0, plate_thk + 1.2*e]) funnel();
     zf = plate_thk + flange_thk + cone_h + stub_len + 1.8*e;
-    color("teal") translate([0, 0, zf - coupler_len/2 + 1]) coupler();
-    color("teal") translate([0, 0, zf + vent_t + vent_stub_len + 2 + 0.6*e]) mirror([0, 0, 1]) vent_plate();
+    if (grill_end == "plate") {
+        color("teal") translate([0, 0, zf - coupler_len/2 + 1]) coupler();
+        color("teal") translate([0, 0, zf + vent_t + vent_stub_len + 2 + 0.6*e]) mirror([0, 0, 1]) vent_plate();
+    } else color("teal") translate([0, 0, zf - nozzle_sleeve + 0.3 + 0.6*e]) nozzle_adapter();
     // box stands above the fan, floor against the intake face, opening toward the user
     zb = -spacer_thk - fan_thk - 2*e;
     translate([0, fan_size/2, zb]) mirror([0, 0, 1]) {
@@ -854,6 +879,9 @@ else if (part == "nozzle_test") nozzle_test();
 else if (part == "nozzle_test_set") nozzle_test_set();
 else if (part == "stack_bolt") translate([0, 0, bolt_flat]) stack_bolt();
 else if (part == "stack_nut") stack_nut();
+else if (part == "nut_fit_test") nut_fit_test();
+else if (part == "stack_nut_m4") stack_nut_m4();
+else if (part == "nut_m4_set") for (i = [0 : 3]) translate([i*17, 0, 0]) stack_nut_m4();
 else if (part == "bolt_set") bolt_set();
 else if (part == "bolt_demo") {                                    // picture only
     color("dimgray") translate([0, 0, -spacer_thk - fan_thk]) difference() {
@@ -917,6 +945,11 @@ else if (part == "box") box();
 else if (part == "lid") translate([0, 0, lid_thk]) rotate([180, 0, 0]) lid();
 else if (part == "assembly") rotate([90, 0, 0]) assembly(0);     // as used: fan axis horizontal, box on top
 else if (part == "exploded") rotate([90, 0, 0]) assembly(40);
+else if (part == "assembly_vent_plate") rotate([90, 0, 0]) assembly(0, grill_end = "plate");
+else if (part == "check_nozzle") intersection() {                  // must be empty: the adapter slides over the funnel's stub
+    translate([0, 0, flange_thk + cone_h + stub_len - nozzle_sleeve + 0.3]) nozzle_adapter();
+    funnel();
+}
 else if (part == "assembly_two_board") rotate([90, 0, 0]) assembly(0, true);
 else if (part == "exploded_two_board") rotate([90, 0, 0]) assembly(40, true);
 else if (part == "fit_test") fit_test();

@@ -4,7 +4,7 @@ A fan controller for a kamado ("egg") smoker, built around one custom circuit bo
 
 ![Exploded view](docs/exploded.png)
 
-*Left to right: vent plate, coupler, funnel, damper plate, shutter disc and spacer, fan. The blue case on top holds the board, with the display under its lid.*
+*Left to right: nozzle adapter (it screws into the metal fan adapter on the grill), funnel, damper plate, shutter disc and spacer, fan. The blue case on top holds the board, with the display under its lid.*
 
 **Status: two boards are built and working on the bench (15 December 2026). Nothing has run on a real fire yet.** See [What has and has not been tested](#what-has-and-has-not-been-tested) before you trust it with a brisket.
 
@@ -12,7 +12,7 @@ The board's own design, order files and bring-up notes are in [`pcb/`](pcb/READM
 
 ## How it works
 
-Air path: fan → spacer holding the shutter disc → fixed damper plate → funnel → printed coupler (or 38 mm hose) → vent plate in the grill's bottom vent.
+Air path: fan → spacer holding the shutter disc → fixed damper plate → funnel → printed nozzle adapter → the metal fan adapter already on the grill's bottom vent.
 
 - **You set the damper, the fan does the rest.** Leave the lever open just far enough that, with the fan off, the pit settles a little *below* your target. The controller then makes up the difference with the fan.
 - **The fan runs slow and steady when it can, in bursts when it cannot.** A PC fan will not turn below some minimum setting (30 % by default). Less air than that is given as bursts at the minimum: "6 %" is two seconds on in every ten.
@@ -41,7 +41,7 @@ The shutter disc sits in a pocket in the spacer and turns 45° between wide open
 | 4 | Display cable | **Qwiic / STEMMA QT (JST-SH 4-pin) to female jumper wires** | One end clicks into the board, the other pushes onto the display's pins |
 | 5 | Wall adapter | **12 V DC regulated, 1 A or more, 5.5 × 2.1 mm plug, centre positive** | Any modern switching adapter |
 | 6 | Fan | Your **120 mm 4-pin PC fan**, 0.5 A or less on its label | |
-| 7 | Heat shield | Aluminium foil tape | For the vent plate's grill-facing side |
+| 7 | Heat shield | Aluminium foil tape | Only if you use the printed vent plate: for its grill-facing side |
 
 From the drawer: four **M4 × 50 mm** bolts with nuts and washers for the stack (or print [bolts or clamps](#holding-the-stack-together) instead), eight **M3 × 8 mm** screws (four for the board, four for the lid), hot glue, a USB-C **data** cable, and a small screwdriver. Roughly 300 g of filament.
 
@@ -64,14 +64,12 @@ STLs are in `stl/`, generated from `cad/egg_controller.scad`. All print without 
 | `shutter_disc.stl` | As exported (plain face down) | 143 × 115 mm with its lever. The plain face is the sealing surface |
 | `damper_plate.stl` | Flat | Plain plate with four windows |
 | `funnel.stl` | Flange down | |
-| `coupler.stl` | Upright | Joins funnel to vent plate. Skip it if you would rather use 38 mm hose |
-| `bolt_set.stl` | As exported | Optional: four printed bolts and four thumb nuts for the stack's corner holes. Also as `stack_bolt.stl` and `stack_nut.stl` |
-| `nozzle_test_set.stl`, `nozzle_adapter.stl` | Wide end down | Optional: for a grill that already has a threaded metal fan adapter. See [Using a metal fan adapter](#using-a-metal-fan-adapter-already-on-the-grill) |
+| `nozzle_adapter.stl` | Wide end down | Joins the funnel to the metal fan adapter on the grill. See [The nozzle adapter](#the-nozzle-adapter) |
+| `bolt_set.stl` | As exported | Optional: four printed bolts and four thumb nuts for the stack's corner holes. Also as `stack_bolt.stl` and `stack_nut.stl`; `nut_fit_test.stl` has nuts in four looser fits, and `nut_m4_set.stl` has nuts for metal M4 screws |
 | `clamp_set.stl` | As exported | Optional: four clips, four wedges and four pins that hold the stack together without bolts. Also there as separate files (`clamp_top`, `clamp_bottom`, `clamp_wedge`, `stack_pin_top`, `stack_pin_bottom`) |
-| `vent_plate.stl` | Plate down | Slides into the grill's draft door track. Sized for a Big Green Egg; see below |
-| `vent_fit_test.stl` | Flat | Thin outline of the vent plate, to try in the track first |
+| `vent_plate.stl`, `vent_fit_test.stl`, `coupler.stl` | Plate down / flat / upright | Only for a grill with no metal fan adapter: a plate for the draft door track and a coupler to join it to the funnel. See [the alternative](#alternative-a-vent-plate-for-a-grill-with-no-fan-adapter) |
 
-`stl/plates_x1c/` has everything except the vent plate laid out on two 256 mm build plates: `plate_1.stl` (funnel, spacer, damper plate) and `plate_2.stl` (deep box, shutter disc, display lid, coupler).
+`stl/plates_x1c/` has the main parts laid out on two 256 mm build plates (the nozzle adapter, bolts and clamps are separate files): `plate_1.stl` (funnel, spacer, damper plate) and `plate_2.stl` (deep box, shutter disc, display lid, coupler).
 
 The other files in `stl/` (`box.stl`, `lid.stl`, `lid_oled.stl`, `fit_test.stl`) belong to the [plug-together alternative](docs/plug-together.md), and `lid_pcb_oled.stl` is a lid for a different display (see [`pcb/README.md`](pcb/README.md#a-case-for-it)).
 
@@ -79,7 +77,19 @@ The other files in `stl/` (`box.stl`, `lid.stl`, `lid_oled.stl`, `fit_test.stl`)
 
 **If the lever clicks too hard or too soft:** `finger_thk` (the springy strip in the lever, 1.2 mm) and `ridge_h` (ridge height, 1.0 mm) near the top of the CAD file set the feel. Thinner finger or lower ridges = softer.
 
-### The vent plate
+### The nozzle adapter
+
+![Nozzle adapter](docs/nozzle_adapter.png)
+
+The grill already had a metal fan adapter from an older blower, so the controller connects through that. `nozzle_adapter.stl` sleeves over the funnel's stub and ends in a copy of the old blower's threaded neck; the metal adapter screws onto it.
+
+**The printed adapter has been tried and screws into the metal adapter well** (reported 15 December 2026). Its thread is 1.25" across the neck, 1.375" across the ridges, with a ridge every 1/8", right-handed, drawn 0.3 mm undersize because printed outside threads come out a little large.
+
+Print it wide end down, no supports, in ASA/ABS if you can: this part screws into metal that is attached to the grill.
+
+For a different metal adapter, measure the old blower's neck and set `nozzle_root_d`, `nozzle_thread_d` and `nozzle_pitch` in the CAD file. `nozzle_test_set.stl` is a quick way to check the thread spacing first: three short necks at 1/8", 5/32" and 3/16", marked with one, two and three notches.
+
+### Alternative: a vent plate for a grill with no fan adapter
 
 ![Vent plate](docs/vent_plate.png)
 
@@ -97,28 +107,6 @@ cd cad
 ```
 
 `vent_w` changes the width, which only needs to cover the opening the door leaves. If the track is curved and the flat plate will not go in, set `vent_curve_r` to the track radius in mm to print it pre-curved (that version prints standing on a long edge). `stub_od` sets the hose size.
-
-### Using a metal fan adapter already on the grill
-
-![Nozzle adapter](docs/nozzle_adapter.png)
-
-If the grill already has a metal adapter from an older blower, the vent plate and coupler are not needed. `nozzle_adapter.stl` sleeves over the funnel's stub and ends in a copy of the old blower's threaded neck, so the metal adapter screws onto it.
-
-It is drawn from ruler measurements of the old blower: **1.25" across the plain neck, 1.375" across the threads, a thread every 1/8", each about 1/16" thick**. A ruler is not a caliper, and a photograph of the neck suggested the threads may be further apart, nearer 3/16". So print **`nozzle_test_set.stl`** first: three short necks with a thread every 1/8", 5/32" and 3/16", marked with one, two and three notches in the base. Try the metal adapter on each.
-
-- **One notch fits:** `nozzle_adapter.stl` is right as it is.
-- **Two or three notches:** regenerate with `-D nozzle_pitch=3.969` or `-D nozzle_pitch=4.763`.
-
-(`nozzle_test.stl` is the one-notch neck by itself.)
-
-If it is too tight or too loose, `nozzle_shrink` in the CAD file (0.3 mm as drawn) makes the whole thread smaller or larger; if it starts and then binds after a turn, the spacing is off and `nozzle_pitch` (3.175 mm) is the one to change. Then:
-
-```
-cd cad
-./build.sh -D nozzle_shrink=0.6
-```
-
-Print both wide end down, no supports, in ASA/ABS if you can: this part screws into metal that is attached to the grill. The thread is assumed to be right-handed.
 
 ## Wiring it up
 
@@ -144,7 +132,7 @@ Clearances were checked in the CAD model with stand-ins for the board, its screw
 1. **Electronics.** Load the firmware (next section) and try everything on the bench with the lid off before bolting anything to the grill.
 2. **Damper.** Lay the spacer on the bench with the ridges facing up. Drop the shutter disc into its pocket, plain face up, with the lever lying in the slot and its small pip resting among the ridges. Slide the lever end to end: it should click at every step and not bind. Then lay the damper plate on top.
 3. **Stack:** case ears → fan (arrow on the frame pointing toward the damper) → spacer with disc → damper plate → funnel. Fasten it with four M4 × 50 bolts, printed bolts or printed clamps, see [Holding the stack together](#holding-the-stack-together). Either way, only until snug: the disc has 0.3 mm of float and a bowed plate will pinch it. Check the lever still clicks freely.
-4. **Connect to the grill.** Slide the vent plate into the bottom vent's track with the door fully open, and join funnel to plate with the printed coupler. Tape over any leftover gap – air that sneaks around the damper is air neither you nor the controller can control. Prop the unit on a block so its weight does not hang on the plate.
+4. **Connect to the grill.** Screw the nozzle adapter into the metal fan adapter on the grill, then push the funnel's stub into the adapter's wide end. (With the vent plate instead: slide the plate into the bottom vent's track with the door fully open, and join funnel to plate with the printed coupler.) Tape over any leftover gap – air that sneaks around the damper is air neither you nor the controller can control. Prop the unit on a block so its weight does not hang on the plate.
 5. **Probe.** Clip the thermocouple at grate level, a couple of inches from the meat, tip in free air (not touching metal) and not directly over the coals.
 
 ### Holding the stack together
@@ -153,7 +141,9 @@ Clearances were checked in the CAD model with stand-ins for the board, its screw
 
 ![Printed bolts in the stack](docs/bolts.png)
 
-**Printed bolts and nuts:** print `bolt_set.stl` as it is laid out: four bolts lying down, four thumb nuts flat, no supports, four walls so the bolts come out solid. Do not stand the bolts up; printed upright they snap at a layer line. Each has 54 mm of thread under its head. Push a bolt through each corner hole from the funnel side, with its head lying across the corner, and spin a nut on from the fan side. Finger tight only. The fan's corner holes limit the rod to 4 mm, and an ordinary thread that thin does not print, so the thread is a rounded single ridge, as coarse and deep as 4 mm allows. It only fits these nuts. If the nuts are tight or loose, change `bolt_fit` in the CAD file (0.2 mm as drawn) and re-export. They have not been printed: in the model the nut clears the bolt all round and nothing fouls the stack or the case.
+**Printed bolts and nuts:** print `bolt_set.stl` as it is laid out: four bolts lying down, four thumb nuts flat, no supports, four walls so the bolts come out solid. Do not stand the bolts up; printed upright they snap at a layer line. Each has 54 mm of thread under its head. Push a bolt through each corner hole from the funnel side, with its head lying across the corner, and spin a nut on from the fan side. Finger tight only. The fan's corner holes limit the rod to 4 mm, and an ordinary thread that thin does not print, so the thread is a rounded single ridge, as coarse and deep as 4 mm allows. It only fits these nuts. **The first printed set did not fit together well** (reported 15 December 2026), which at this size usually means the nut's hole printed tight. `nut_fit_test.stl` has four nuts with 0.3, 0.4, 0.5 and 0.6 mm of clearance, marked with one to four dots: use the one that turns freely on your bolt without wobbling, and set `bolt_fit` in the CAD file to its value if you want the set to match.
+
+**Metal M4 screws or rod with printed nuts:** the printed bolts are not M4 and cannot be tapped to it. If you have M4 screws or threaded rod 50 mm or longer, print `nut_m4_set.stl`: four thumb nuts with a 3.3 mm hole, the M4 tap size. Tap them, or drive the screw in and let it cut its own thread.
 
 **Printed clamps**, which need no holes at all:
 
@@ -230,8 +220,8 @@ Defaults are Kp 1.0, Ki 0.002, Kd 150. They are deliberately gentle on P and hea
 - **The fan is unpowered unless the firmware turns it on.** The board holds the fan's power switch off by itself, so the fan stays still while the controller starts up or resets. The firmware also restarts itself if its main loop hangs.
 - **The board notices a probe that is disconnected or broken, but not one that has fallen out of the grill.** A disconnected probe is a fault and stops the fan. A probe lying on the patio just reads air temperature, and the controller responds with full fan. The stall guard stops the fan after ten minutes of that with no rise. In the simulation the pit reached about 420 °F before it did. Clip the probe where it cannot fall out, and stay within earshot for the first cooks.
 - **Opening the lid costs more than it would with a motorised damper.** The fire gets a gulp of air and the controller can only wait it out. In the simulation a 90-second lid-open at 225 °F was followed by a peak about 50 °F over target before it came back. For a long look, push the lever shut first and reopen it to the same click afterwards.
-- **To end a cook,** push the lever shut and close the top vent, then take the vent plate off and close the grill's own vent once you can. The printed shutter is not an airtight seal.
-- This is a low-and-slow tool. The target is capped at 450 °F. **Take the unit and vent plate off before searing** – printed parts will not survive a 700 °F kamado.
+- **To end a cook,** push the lever shut and close the top vent, then unscrew the nozzle adapter and close off the grill's own vent once you can. The printed shutter is not an airtight seal.
+- This is a low-and-slow tool. The target is capped at 450 °F. **Take the unit and its nozzle adapter off before searing** – printed parts will not survive a 700 °F kamado.
 - A fire that has been starved and then gets air flashes back. Burp the lid as you always do.
 - Keep it out of the rain; nothing here is weatherproof.
 
@@ -240,6 +230,7 @@ Defaults are Kp 1.0, Ki 0.002, Kd 150. They are deliberately gentle on P and hea
 Checked:
 
 - **On real boards (15 December 2026):** two boards assembled by JLCPCB were flashed with no hardware faults found. On the bench one of them serves its web page, switches the fan and reads its speed on 12 V, reads a pit probe, drives the display and joins a home network. It runs the firmware in this repository, built from it with esp32 core 3.3.12 and the display option (about 1.03 MB, 78 % of the program space).
+- **The nozzle adapter's thread:** printed and screwed into the grill's metal fan adapter; reported as a good fit (15 December 2026).
 - **The board design:** KiCad's rule check, a datasheet review of every chip, and the order files. The details are in [`pcb/README.md`](pcb/README.md#what-has-and-has-not-been-checked).
 - **Housing:** every STL is a single watertight solid. In the model, the disc and lever touch nothing from open to shut (with the disc mid-way through its float), and the closed shutter leaves no through-path.
 - **Electronics case:** stand-ins for the board, its connectors, plugs and wires, and for the display with its jumper sockets, sit in the deep case under the display lid without touching anything.
@@ -250,11 +241,11 @@ Not checked:
 
 - **A cook.** Nothing has run on a fire, so noise on the thermocouple readings with the fan running, WiFi range from the yard, and behaviour over hours are unknown.
 - **The FOOD input and the SERVO header** have not been reported as tried.
-- **The nozzle adapter's thread.** It is drawn from ruler measurements of the old blower's neck and has not been tried in the metal adapter.
-- **The printed parts.** None has been reported as printed and fitted, the printed bolts and the clamps included: how well a wedge holds against the fan's vibration over a long cook is untested. The lever's click is a calculated guess (about 0.7 mm of flex in a 1.2 mm strip); it may need the adjustment described under Printed parts.
+- **The rest of the nozzle adapter.** Its thread fits the metal adapter. Its other end on the funnel's stub, how it holds up to heat at the vent, and whether the joint is airtight have not been reported.
+- **The printed parts.** None has been reported as printed and fitted, the clamps included, and the printed bolts and nuts did not fit each other at the first try: how well a wedge holds against the fan's vibration over a long cook is untested. The lever's click is a calculated guess (about 0.7 mm of flex in a 1.2 mm strip); it may need the adjustment described under Printed parts.
 - **The display lid's window position.** The module's outline and screen size are published; where the lit area sits on the board is not, and the 6.8 mm used is an estimate. Check it as described under [The display](#the-display).
 - **How well the printed shutter seals**, and how much air escapes through the lever slot when the fan runs.
-- **The vent plate on this grill.** It is sized from published Big Green Egg adapter plates, not from a measurement of the Louisiana Grills K24, whose lower vent is reported to differ. Try `vent_fit_test.stl` first.
+- **The vent plate.** It is an untried alternative, sized from published Big Green Egg adapter plates, not from a measurement of this grill.
 - **The PID defaults and the "6 clicks" starting point come from a rough model of a kamado.** Your grill is the real test.
 
 ## The display
