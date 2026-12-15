@@ -14,11 +14,13 @@ struct IPAddress : Printable {
 };
 struct WiFiStub {
   int  modeNow = 0; bool connected = false; int begins = 0; bool ap = false;
+  int  sleepOffCalls = 0; bool sleepOffBeforeJoin = false;
   IPAddress apIp = IPAddress(192, 168, 4, 1);        // what a real ESP32 uses until told otherwise
   std::function<void(WiFiEvent_t, WiFiEventInfo_t)> onDisconnect;
   void setHostname(const char *) {}
   void mode(int m) { modeNow = m; }
   void setAutoReconnect(bool) {}
+  bool setSleep(bool on) { if (!on) { sleepOffCalls++; if (!connected) sleepOffBeforeJoin = true; } return true; }
   void begin(const char *, const char *) { begins++; }
   int  status() { return connected ? WL_CONNECTED : WL_DISCONNECTED; }
   IPAddress localIP() { return connected ? IPAddress(10, 0, 0, 42) : IPAddress(); }

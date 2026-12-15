@@ -107,6 +107,6 @@ The firmware reads a second reader as the food probe (`USE_FOOD_PROBE 1` in `con
 - **The real thermocouple chip's quirks.** The MCP9600 is known to be fussy about I2C timing. The firmware follows the pattern of SparkFun's own library (including reading twice at start-up), but only a real board will show whether readings are steady.
 - **The reader's socket height** (8.0 mm assumed) and that its socket is on the underside of the board, which is how the board file reads.
 
-In the desktop simulation (`tools/hostcheck/`) the builds for these boards pass 44 to 45 checks, depending on options.
+In the desktop simulation (`tools/hostcheck/`) the builds for these boards pass 45 to 46 checks, depending on options.
 
 `tools/make_wiring_diagram_plug_together.py` redraws the hookup picture on this page.

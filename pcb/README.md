@@ -114,9 +114,9 @@ Checked:
 - **Every catalogue number** was checked against JLCPCB's part page and is the intended part.
 - **Placement and rotation of every part** were checked in JLCPCB's 3D placement preview before ordering (7 December 2026), including pin-1 and polarity marks.
 - **First-board checklist** (after ordering): no net with a single pin; power tracks 0.5 mm; the underside ground plane is one piece covering 85 % of the board; the Qwiic pin order matches SparkFun's boards; the barrel jack's datasheet confirms centre pin to the fuse and sleeve to ground. The jack's two in-line pins are 6.3 mm apart on its drawing against 6.0 mm on the footprint, which its 1 mm-wide slots absorb.
-- **The firmware for this board** passes a simulated cook (46 checks, 47 with the display), with stand-ins for the MAX31855 chips, the fan power switch and the inverted speed signal.
+- **The firmware for this board** passes a simulated cook (47 checks, 48 with the display), with stand-ins for the MAX31855 chips, the fan power switch and the inverted speed signal.
 - **The case** clears the board, its connectors and plugs in the CAD model.
-- **On real boards (15 December 2026):** the firmware compiled unchanged with esp32 core 3.3.12 and runs. USB, the USB protection chip and regulator placement, the fan switch and speed reading on 12 V, a pit thermocouple, the display and WiFi all work on the bench. The screw terminals were fitted by the assembly house and a probe reads through the PIT one.
+- **On real boards (15 December 2026):** the firmware compiled unchanged with esp32 core 3.3.12 and runs. USB, the USB protection chip and regulator placement, the fan switch and speed reading on 12 V, a pit thermocouple, the display and WiFi all work on the bench. One board now runs the firmware as it is in this repository. The screw terminals were fitted by the assembly house and a probe reads through the PIT one.
 
 Not checked:
 
@@ -124,7 +124,6 @@ Not checked:
 - **The track routing is by a simple home-made router**, because the usual autorouter could not be run here. It is electrically valid by KiCad's rules, but it has not been looked at for noise: the switching regulator's layout is workable rather than tidy, and the thermocouple inputs run 10–15 mm from the radio module.
 - **A cook.** Nothing has yet been run on a fire, so noise on the thermocouple readings with the fan running, WiFi range from the yard, and behaviour over hours are still unknown.
 - **The FOOD input and the servo header** have not been reported as tried.
-- **The exact firmware in this repository on a board.** The bench boards run the 7 December firmware plus WiFi fixes made on the bench, which is the same in function. This repository's copy compiled without errors with the real toolchain on 15 December 2026 (esp32 core 3.3.12, with the display option) and passes the desktop simulation, but it has not yet been flashed. Since that compile it selects this board by default and a compiler warning in the fan-speed counter was tidied.
 
 ## Changing the design
 

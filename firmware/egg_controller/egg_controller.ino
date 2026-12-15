@@ -442,7 +442,10 @@ static void wifiMaintain() {
   if (!wifiSsid.length()) return;
   uint32_t now = millis();
   bool sta = WiFi.status() == WL_CONNECTED;
-  static bool awake = false;                     // mains powered: once joined, keep the radio awake so the page answers at once
+  // Mains powered: once joined, keep the radio awake so the page answers at once (ping 169 -> 32 ms on the bench).
+  // Do this only after the join. Called before WiFi.mode()/begin() on core 3.3.12, the board reported
+  // "connected" with an address but answered nothing.
+  static bool awake = false;
   if (sta && !awake) { WiFi.setSleep(false); awake = true; } else if (!sta) awake = false;
   if (sta && apOn && WiFi.softAPgetStationNum() == 0) {
     WiFi.softAPdisconnect(true); WiFi.mode(WIFI_STA); apOn = false;

@@ -375,6 +375,13 @@ int main(int argc, char **argv) {
   WiFi.onDisconnect(0, WiFiEventInfo_t{{201}});
   check(Serial.printed.find("reason 201") != std::string::npos && Serial.printed.find("wifi: ssid=\"Home Net 5\"") != std::string::npos,
         "a failed join and the WiFi state are reported on the serial port");
+  // On a real board (core 3.3.12) turning modem sleep off before the join left it "connected" but unreachable.
+  WiFi.connected = true; run(12);            // the WiFi housekeeping runs every 5 s
+  bool once = WiFi.sleepOffCalls == 1;
+  WiFi.connected = false; run(12); WiFi.connected = true; run(12);
+  check(once && WiFi.sleepOffCalls == 2 && !WiFi.sleepOffBeforeJoin,
+        "WiFi power saving is turned off once per join, and only after the join");
+  WiFi.connected = false; run(12);
 
   printf("History and JSON\n");
   std::string h = server.request("/api/history");
