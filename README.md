@@ -66,7 +66,7 @@ STLs are in `stl/`, generated from `cad/egg_controller.scad`. All print without 
 | `funnel.stl` | Flange down | |
 | `coupler.stl` | Upright | Joins funnel to vent plate. Skip it if you would rather use 38 mm hose |
 | `bolt_set.stl` | As exported | Optional: four printed bolts and four thumb nuts for the stack's corner holes. Also as `stack_bolt.stl` and `stack_nut.stl` |
-| `nozzle_test.stl`, `nozzle_adapter.stl` | Wide end down | Optional: for a grill that already has a threaded metal fan adapter. See [Using a metal fan adapter](#using-a-metal-fan-adapter-already-on-the-grill) |
+| `nozzle_test_set.stl`, `nozzle_adapter.stl` | Wide end down | Optional: for a grill that already has a threaded metal fan adapter. See [Using a metal fan adapter](#using-a-metal-fan-adapter-already-on-the-grill) |
 | `clamp_set.stl` | As exported | Optional: four clips, four wedges and four pins that hold the stack together without bolts. Also there as separate files (`clamp_top`, `clamp_bottom`, `clamp_wedge`, `stack_pin_top`, `stack_pin_bottom`) |
 | `vent_plate.stl` | Plate down | Slides into the grill's draft door track. Sized for a Big Green Egg; see below |
 | `vent_fit_test.stl` | Flat | Thin outline of the vent plate, to try in the track first |
@@ -104,7 +104,12 @@ cd cad
 
 If the grill already has a metal adapter from an older blower, the vent plate and coupler are not needed. `nozzle_adapter.stl` sleeves over the funnel's stub and ends in a copy of the old blower's threaded neck, so the metal adapter screws onto it.
 
-It is drawn from ruler measurements of the old blower: **1.25" across the plain neck, 1.375" across the threads, a thread every 1/8", each about 1/16" thick**. A ruler is not a caliper, so print **`nozzle_test.stl`** first. It is just the threaded neck on a short ring and takes a few minutes. If the metal adapter screws onto it, print `nozzle_adapter.stl`.
+It is drawn from ruler measurements of the old blower: **1.25" across the plain neck, 1.375" across the threads, a thread every 1/8", each about 1/16" thick**. A ruler is not a caliper, and a photograph of the neck suggested the threads may be further apart, nearer 3/16". So print **`nozzle_test_set.stl`** first: three short necks with a thread every 1/8", 5/32" and 3/16", marked with one, two and three notches in the base. Try the metal adapter on each.
+
+- **One notch fits:** `nozzle_adapter.stl` is right as it is.
+- **Two or three notches:** regenerate with `-D nozzle_pitch=3.969` or `-D nozzle_pitch=4.763`.
+
+(`nozzle_test.stl` is the one-notch neck by itself.)
 
 If it is too tight or too loose, `nozzle_shrink` in the CAD file (0.3 mm as drawn) makes the whole thread smaller or larger; if it starts and then binds after a turn, the spacing is off and `nozzle_pitch` (3.175 mm) is the one to change. Then:
 

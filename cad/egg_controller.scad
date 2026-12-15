@@ -8,7 +8,7 @@
 // Print everything in PETG or ASA/ABS. The vent plate touches the grill: ASA/ABS preferred, never PLA.
 
 check_th = 0;   // disc angle for check_damper, 0 (open) .. lever_travel (shut)
-part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | vent_fit_test | coupler | nozzle_adapter | nozzle_test | bolt_set | stack_bolt | stack_nut | clamp_set | clamp_top | clamp_bottom | clamp_wedge | stack_pin_top | stack_pin_bottom | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
+part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | vent_fit_test | coupler | nozzle_adapter | nozzle_test | nozzle_test_set | bolt_set | stack_bolt | stack_nut | clamp_set | clamp_top | clamp_bottom | clamp_wedge | stack_pin_top | stack_pin_bottom | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
                    // (box | lid | lid_oled | fit_test are the case for the two bought boards, see docs/plug-together.md)
 
 $fn = 96;
@@ -729,6 +729,17 @@ module nozzle_adapter() { nozzle_body(nozzle_sleeve, nozzle_pitch); }
 // Just the threaded neck on a short ring: a quick print to try in the metal adapter first.
 module nozzle_test() { nozzle_body(3, nozzle_pitch); }
 
+// Three of those with different thread spacings, to find which one the metal adapter takes.
+// Notches in the base ring say which is which: one notch = the first spacing, and so on.
+nozzle_test_pitches = [3.175, 3.969, 4.763];   // 1/8, 5/32 and 3/16 in
+module nozzle_test_set() {
+    ro = (stub_od + coupler_fit)/2 + coupler_wall;
+    for (i = [0 : len(nozzle_test_pitches) - 1]) translate([i*48, 0, 0]) difference() {
+        nozzle_body(3, nozzle_test_pitches[i]);
+        for (k = [0 : i]) rotate(k*22) translate([ro + 0.3, 0, -1]) cylinder(d = 3.2, h = 3.6, $fn = 20);
+    }
+}
+
 // ---------------------------------------------------------------- printed bolts and nuts
 module lobe_thread(len, r) {
     linear_extrude(height = len, twist = -360*len/bolt_pitch, slices = ceil(len/0.2), convexity = 6)
@@ -840,6 +851,7 @@ else if (part == "stack_pin_bottom") translate([0, 0, pin_d/2 - 0.5]) stack_pin(
 else if (part == "clamp_set") clamp_set();
 else if (part == "nozzle_adapter") nozzle_adapter();
 else if (part == "nozzle_test") nozzle_test();
+else if (part == "nozzle_test_set") nozzle_test_set();
 else if (part == "stack_bolt") translate([0, 0, bolt_flat]) stack_bolt();
 else if (part == "stack_nut") stack_nut();
 else if (part == "bolt_set") bolt_set();
