@@ -442,6 +442,8 @@ static void wifiMaintain() {
   if (!wifiSsid.length()) return;
   uint32_t now = millis();
   bool sta = WiFi.status() == WL_CONNECTED;
+  static bool awake = false;                     // mains powered: once joined, keep the radio awake so the page answers at once
+  if (sta && !awake) { WiFi.setSleep(false); awake = true; } else if (!sta) awake = false;
   if (sta && apOn && WiFi.softAPgetStationNum() == 0) {
     WiFi.softAPdisconnect(true); WiFi.mode(WIFI_STA); apOn = false;
   } else if (!sta && !apOn && now - lastWifiTryMs > 20000) {
