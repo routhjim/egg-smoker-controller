@@ -1,52 +1,111 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1512 1116" width="1512" height="1116" font-family="Helvetica,Arial,sans-serif">
-<style>.part{font-size:17px;font-weight:700;fill:#111}.sub{font-size:13px;fill:#333}.h{font-size:19px;font-weight:700;fill:#111}.n{font-size:15px;font-weight:700;fill:#fff}.halo{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}</style>
-<rect width="1512" height="1116" fill="#fff"/>
-<polygon points="424,994 1112,994 1112,73 324,73 324,692 424,692" fill="#dfe7ee" stroke="#5c7080" stroke-width="2"/>
-<polygon points="446,972 1090,972 1090,94 351,94 351,670 446,670" fill="#f6f8fa" stroke="#5c7080"/>
-<rect x="450" y="495" width="630" height="405" rx="4" fill="#d3f1df" stroke="#333" stroke-width="1.5" />
-<rect x="423" y="716" width="130" height="84" rx="4" fill="#c9c9c9" stroke="#333" stroke-width="1.5" />
-<rect x="1017" y="607" width="71" height="82" rx="4" fill="#c9c9c9" stroke="#333" stroke-width="1.5" />
-<rect x="457" y="608" width="45" height="54" rx="4" fill="#fffbe6" stroke="#333" stroke-width="1.5" />
-<rect x="702" y="551" width="126" height="122" rx="4" fill="#b8c4cc" stroke="#333" stroke-width="1.5" />
-<rect x="548" y="839" width="92" height="53" rx="2" fill="#555" stroke="#333" stroke-width="1.5" />
-<rect x="662" y="839" width="92" height="53" rx="2" fill="#555" stroke="#333" stroke-width="1.5" />
-<rect x="776" y="839" width="92" height="53" rx="2" fill="#555" stroke="#333" stroke-width="1.5" />
-<rect x="891" y="839" width="92" height="53" rx="2" fill="#555" stroke="#333" stroke-width="1.5" />
-<circle cx="495" cy="855" r="14" fill="#fff" stroke="#333"/>
-<circle cx="1035" cy="855" r="14" fill="#fff" stroke="#333"/>
-<circle cx="495" cy="540" r="14" fill="#fff" stroke="#333"/>
-<circle cx="1035" cy="540" r="14" fill="#fff" stroke="#333"/>
-<rect x="351" y="167" width="354" height="229" rx="4" fill="#ffd9d9" stroke="#333" stroke-width="1.5" />
-<rect x="324" y="212" width="187" height="140" rx="4" fill="#f1d16a" stroke="#333" stroke-width="1.5" stroke-dasharray="5 4"/>
-<rect x="570" y="351" width="54" height="41" rx="4" fill="#fffbe6" stroke="#333" stroke-width="1.5" />
-<rect x="570" y="171" width="54" height="41" rx="4" fill="#fffbe6" stroke="#333" stroke-width="1.5" />
-<circle cx="534" cy="373" r="14" fill="#fff" stroke="#333"/>
-<circle cx="534" cy="190" r="14" fill="#fff" stroke="#333"/>
-<path d="M457 634 L396 634 L396 459 L597 459 L597 392" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path d="M457 634 L396 634 L396 459 L597 459 L597 392" fill="none" stroke="#c2255c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M822 846 L822 936 L765 936 L765 1098" fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="round"/><path d="M822 846 L822 936 L765 936 L765 1098" fill="none" stroke="#7048e8" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M324 282 L18 282" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M324 282 L18 282" fill="none" stroke="#8d6e00" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M423 757 L18 757" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M423 757 L18 757" fill="none" stroke="#d62828" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M1088 648 L1350 648" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M1088 648 L1350 648" fill="none" stroke="#1c7ed6" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="765" y="747" text-anchor="middle" class="part halo">Fan controller board</text>
-<text x="765" y="781" text-anchor="middle" class="sub halo">held by four M3 screws</text>
-<text x="526" y="266" text-anchor="middle" class="part halo">Thermocouple reader</text>
-<text x="526" y="300" text-anchor="middle" class="sub halo">two M3 screws; socket underneath</text>
-<text x="765" y="817" text-anchor="middle" class="sub halo">fan headers: use any one</text>
-<circle cx="822" cy="976" r="15" fill="#7048e8" stroke="#fff" stroke-width="2.5"/><text x="822" y="982" text-anchor="middle" class="n">1</text>
-<text x="873" y="983" text-anchor="start" class="sub halo">Fan plug: keyed, fits one way. Lead leaves by the notch.</text>
-<circle cx="396" cy="540" r="15" fill="#c2255c" stroke="#fff" stroke-width="2.5"/><text x="396" y="545" text-anchor="middle" class="n">2</text>
-<text x="756" y="423" text-anchor="start" class="sub halo">Qwiic cable, 100 mm:</text>
-<text x="756" y="457" text-anchor="start" class="sub halo">it clicks into both boards</text>
-<circle cx="162" cy="282" r="15" fill="#8d6e00" stroke="#fff" stroke-width="2.5"/><text x="162" y="287" text-anchor="middle" class="n">3</text>
-<text x="162" y="230" text-anchor="middle" class="sub halo">Thermocouple plug</text>
-<text x="162" y="342" text-anchor="middle" class="sub halo">wide pin to the wide slot</text>
-<circle cx="198" cy="757" r="15" fill="#d62828" stroke="#fff" stroke-width="2.5"/><text x="198" y="762" text-anchor="middle" class="n">4</text>
-<text x="198" y="706" text-anchor="middle" class="sub halo">12 V adapter</text>
-<text x="198" y="814" text-anchor="middle" class="sub halo">plug in last</text>
-<circle cx="1242" cy="648" r="15" fill="#1c7ed6" stroke="#fff" stroke-width="2.5"/><text x="1242" y="653" text-anchor="middle" class="n">–</text>
-<text x="1242" y="598" text-anchor="middle" class="sub halo">USB-C</text>
-<text x="1242" y="704" text-anchor="middle" class="sub halo">only for loading</text>
-<text x="1242" y="738" text-anchor="middle" class="sub halo">the firmware</text>
-<text x="24" y="34" class="h">Inside the case, lid off, to scale</text>
-<text x="24" y="56" class="sub">The wall at the bottom of the picture is the one nearest the fan.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1908 1080" width="1908" height="1080" font-family="Helvetica,Arial,sans-serif">
+<style>.part{font-size:25px;font-weight:700;fill:#111}.sub{font-size:20px;fill:#222}.lab{font-size:17px;font-weight:700;fill:#333}.h{font-size:28px;font-weight:700;fill:#111}.n{font-size:20px;font-weight:700;fill:#fff}.halo{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}</style>
+<rect width="1908" height="1080" fill="#fff"/>
+<rect x="441" y="104" width="774" height="709" rx="14" fill="#dfe7ee" stroke="#5c7080" stroke-width="2"/>
+<rect x="463" y="126" width="731" height="666" rx="14" fill="#f6f8fa" stroke="#5c7080" stroke-width="1.5"/>
+<rect x="438" y="488" width="27" height="122" rx="0" fill="#fff" stroke="none" stroke-width="1.5" />
+<rect x="438" y="292" width="27" height="117" rx="0" fill="#fff" stroke="none" stroke-width="1.5" />
+<rect x="765" y="789" width="126" height="27" rx="0" fill="#fff" stroke="none" stroke-width="1.5" />
+<rect x="932" y="789" width="72" height="27" rx="0" fill="#fff" stroke="none" stroke-width="1.5" />
+<rect x="1191" y="277" width="27" height="72" rx="0" fill="#fff" stroke="none" stroke-width="1.5" />
+<rect x="1191" y="421" width="27" height="72" rx="0" fill="#fff" stroke="none" stroke-width="1.5" />
+<rect x="1191" y="585" width="27" height="63" rx="0" fill="#fff" stroke="none" stroke-width="1.5" />
+<circle cx="495" cy="760" r="32.4" fill="#dfe7ee" stroke="#5c7080" stroke-width="1.5"/>
+<circle cx="495" cy="760" r="11.7" fill="#f6f8fa" stroke="#5c7080" stroke-width="1.5"/>
+<circle cx="1161" cy="760" r="32.4" fill="#dfe7ee" stroke="#5c7080" stroke-width="1.5"/>
+<circle cx="1161" cy="760" r="11.7" fill="#f6f8fa" stroke="#5c7080" stroke-width="1.5"/>
+<circle cx="1161" cy="158" r="32.4" fill="#dfe7ee" stroke="#5c7080" stroke-width="1.5"/>
+<circle cx="1161" cy="158" r="11.7" fill="#f6f8fa" stroke="#5c7080" stroke-width="1.5"/>
+<circle cx="495" cy="158" r="32.4" fill="#dfe7ee" stroke="#5c7080" stroke-width="1.5"/>
+<circle cx="495" cy="158" r="11.7" fill="#f6f8fa" stroke="#5c7080" stroke-width="1.5"/>
+<rect x="468" y="198" width="720" height="522" rx="4" fill="#cfeedd" stroke="#333" stroke-width="1.5" />
+<circle cx="500" cy="688" r="25.2" fill="#c9c9c9" stroke="#333" stroke-width="1.5"/>
+<circle cx="500" cy="688" r="9.0" fill="#888" stroke="#555" stroke-width="1.5"/>
+<circle cx="1156" cy="688" r="25.2" fill="#c9c9c9" stroke="#333" stroke-width="1.5"/>
+<circle cx="1156" cy="688" r="9.0" fill="#888" stroke="#555" stroke-width="1.5"/>
+<circle cx="500" cy="230" r="25.2" fill="#c9c9c9" stroke="#333" stroke-width="1.5"/>
+<circle cx="500" cy="230" r="9.0" fill="#888" stroke="#555" stroke-width="1.5"/>
+<circle cx="1156" cy="230" r="25.2" fill="#c9c9c9" stroke="#333" stroke-width="1.5"/>
+<circle cx="1156" cy="230" r="9.0" fill="#888" stroke="#555" stroke-width="1.5"/>
+<rect x="466" y="508" width="128" height="81" rx="4" fill="#c9c9c9" stroke="#333" stroke-width="1.5" />
+<rect x="464" y="303" width="86" height="96" rx="4" fill="#c9c9c9" stroke="#333" stroke-width="1.5" />
+<rect x="747" y="198" width="162" height="230" rx="4" fill="#b8c4cc" stroke="#333" stroke-width="1.5" />
+<rect x="776" y="651" width="101" height="63" rx="2" fill="#555" stroke="#333" stroke-width="1.5" />
+<rect x="929" y="672" width="78" height="32" rx="2" fill="#555" stroke="#333" stroke-width="1.5" />
+<rect x="1111" y="275" width="78" height="76" rx="4" fill="#8fd19e" stroke="#333" stroke-width="1.5" />
+<circle cx="1143" cy="331" r="10.8" fill="#eee" stroke="#333" stroke-width="1.5"/>
+<circle cx="1143" cy="299" r="10.8" fill="#eee" stroke="#333" stroke-width="1.5"/>
+<rect x="1111" y="419" width="78" height="76" rx="4" fill="#8fd19e" stroke="#333" stroke-width="1.5" />
+<circle cx="1143" cy="475" r="10.8" fill="#eee" stroke="#333" stroke-width="1.5"/>
+<circle cx="1143" cy="443" r="10.8" fill="#eee" stroke="#333" stroke-width="1.5"/>
+<rect x="1121" y="581" width="54" height="70" rx="4" fill="#fffbe6" stroke="#333" stroke-width="1.5" />
+<rect x="652" y="331" width="45" height="45" rx="4" fill="#e9ecef" stroke="#333" stroke-width="1.5" />
+<circle cx="675" cy="353" r="12.6" fill="#343a40" stroke="#333" stroke-width="1.5"/>
+<rect x="945" y="392" width="45" height="45" rx="4" fill="#e9ecef" stroke="#333" stroke-width="1.5" />
+<circle cx="968" cy="414" r="12.6" fill="#343a40" stroke="#333" stroke-width="1.5"/>
+<circle cx="981" cy="288" r="9.9" fill="#fa5252" stroke="#c92a2a" stroke-width="1.5"/>
+<path d="M826 682 L826 1062" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/><path d="M826 682 L826 1062" fill="none" stroke="#7048e8" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1189 299 L1305 299 L1350 315" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path d="M1189 299 L1305 299 L1350 315" fill="none" stroke="#e0a800" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1189 331 L1305 331 L1350 315" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path d="M1189 331 L1305 331 L1350 315" fill="none" stroke="#d62828" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1350 315 L1512 315" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M1350 315 L1512 315" fill="none" stroke="#8a6d3b" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1189 443 L1305 443 L1350 459" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path d="M1189 443 L1305 443 L1350 459" fill="none" stroke="#e0a800" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 8"/>
+<path d="M1189 475 L1305 475 L1350 459" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path d="M1189 475 L1305 475 L1350 459" fill="none" stroke="#d62828" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 8"/>
+<path d="M1350 459 L1512 459" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M1350 459 L1512 459" fill="none" stroke="#8a6d3b" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="14 10"/>
+<path d="M466 549 L18 549" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M466 549 L18 549" fill="none" stroke="#c92a2a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M464 351 L18 351" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M464 351 L18 351" fill="none" stroke="#1c7ed6" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1175 616 L1278 616 L1278 774 L1377 774" fill="none" stroke="#c2255c" stroke-width="4" stroke-dasharray="4 7" stroke-linecap="round"/>
+<rect x="1350" y="576" width="540" height="486" rx="10" fill="#fbfbfd" stroke="#8a94a0" stroke-width="1.5" />
+<rect x="1377" y="738" width="72" height="72" rx="4" fill="#fffbe6" stroke="#333" stroke-width="1.5" />
+<rect x="1665" y="657" width="198" height="234" rx="4" fill="#d0e0ff" stroke="#333" stroke-width="1.5" />
+<path d="M1449 747 L1512 747 L1584 698 L1665 698" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="M1449 747 L1512 747 L1584 698 L1665 698" fill="none" stroke="#222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1679" cy="698" r="9.9" fill="#ffd43b" stroke="#333" stroke-width="1.5"/>
+<text x="1703" y="706" text-anchor="start" class="lab halo">GND</text>
+<path d="M1449 765 L1512 765 L1584 752 L1665 752" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="M1449 765 L1512 765 L1584 752 L1665 752" fill="none" stroke="#d62828" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1679" cy="752" r="9.9" fill="#ffd43b" stroke="#333" stroke-width="1.5"/>
+<text x="1703" y="760" text-anchor="start" class="lab halo">VCC</text>
+<path d="M1449 801 L1512 801 L1584 806 L1665 806" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="M1449 801 L1512 801 L1584 806 L1665 806" fill="none" stroke="#e0a800" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1679" cy="806" r="9.9" fill="#ffd43b" stroke="#333" stroke-width="1.5"/>
+<text x="1703" y="814" text-anchor="start" class="lab halo">SCL</text>
+<path d="M1449 783 L1512 783 L1584 860 L1665 860" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="M1449 783 L1512 783 L1584 860 L1665 860" fill="none" stroke="#1c7ed6" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1679" cy="860" r="9.9" fill="#ffd43b" stroke="#333" stroke-width="1.5"/>
+<text x="1703" y="868" text-anchor="start" class="lab halo">SDA</text>
+<text x="828" y="513" text-anchor="middle" class="part halo">Custom board, EGG r1</text>
+<text x="828" y="553" text-anchor="middle" class="sub halo">four M3 × 8 screws</text>
+<text x="828" y="302" text-anchor="middle" class="lab halo">ESP32-S3</text>
+<text x="828" y="329" text-anchor="middle" class="lab halo">WiFi module</text>
+<text x="826" y="628" text-anchor="middle" class="lab halo">FAN</text>
+<text x="968" y="657" text-anchor="middle" class="lab halo">SERVO (unused)</text>
+<text x="608" y="556" text-anchor="start" class="lab halo">12V</text>
+<text x="562" y="358" text-anchor="start" class="lab halo">USB-C</text>
+<text x="1098" y="321" text-anchor="end" class="lab halo">PIT</text>
+<text x="1098" y="465" text-anchor="end" class="lab halo">FOOD</text>
+<text x="1107" y="624" text-anchor="end" class="lab halo">QWIIC</text>
+<text x="675" y="404" text-anchor="middle" class="lab halo">RESET</text>
+<text x="968" y="464" text-anchor="middle" class="lab halo">BOOT</text>
+<text x="981" y="265" text-anchor="middle" class="lab halo">status light</text>
+<circle cx="826" cy="909" r="19" fill="#7048e8" stroke="#fff" stroke-width="3"/><text x="826" y="916" text-anchor="middle" class="n">1</text>
+<text x="871" y="900" text-anchor="start" class="sub halo">Fan plug: keyed, fits one way.</text>
+<text x="871" y="938" text-anchor="start" class="sub halo">Lead leaves by the notch.</text>
+<circle cx="1431" cy="315" r="19" fill="#8a6d3b" stroke="#fff" stroke-width="3"/><text x="1431" y="322" text-anchor="middle" class="n">2</text>
+<text x="1539" y="284" text-anchor="start" class="sub halo">Pit probe: K-type, bare ends.</text>
+<text x="1539" y="322" text-anchor="start" class="sub halo">Yellow (+) to the upper screw,</text>
+<text x="1539" y="360" text-anchor="start" class="sub halo">red (−) to the lower one.</text>
+<text x="1539" y="446" text-anchor="start" class="sub halo">Food probe, optional:</text>
+<text x="1539" y="484" text-anchor="start" class="sub halo">same way round.</text>
+<circle cx="1278" cy="702" r="19" fill="#c2255c" stroke="#fff" stroke-width="3"/><text x="1278" y="709" text-anchor="middle" class="n">3</text>
+<text x="1377" y="616" text-anchor="start" class="lab halo">Display cable (stays inside the case)</text>
+<text x="1413" y="722" text-anchor="middle" class="lab halo">plug</text>
+<text x="1764" y="691" text-anchor="start" class="lab halo">display</text>
+<text x="1377" y="940" text-anchor="start" class="sub halo">Match each wire to the label printed on the module:</text>
+<text x="1377" y="978" text-anchor="start" class="sub halo">black GND, red VCC, yellow SCL, blue SDA.</text>
+<text x="1377" y="1016" text-anchor="start" class="sub halo">Yellow and blue cross over. Not to scale.</text>
+<circle cx="198" cy="549" r="19" fill="#c92a2a" stroke="#fff" stroke-width="3"/><text x="198" y="556" text-anchor="middle" class="n">4</text>
+<text x="198" y="502" text-anchor="middle" class="sub halo">12 V adapter</text>
+<text x="198" y="608" text-anchor="middle" class="sub halo">plug in last</text>
+<circle cx="198" cy="351" r="19" fill="#1c7ed6" stroke="#fff" stroke-width="3"/><text x="198" y="358" text-anchor="middle" class="n">–</text>
+<text x="198" y="304" text-anchor="middle" class="sub halo">USB-C</text>
+<text x="198" y="410" text-anchor="middle" class="sub halo">only for loading</text>
+<text x="198" y="446" text-anchor="middle" class="sub halo">the firmware</text>
+<text x="24" y="42" class="h">Inside the case, lid off, to scale</text>
+<text x="24" y="74" class="sub">The wall at the bottom of the picture is the one nearest the fan.</text>
 </svg>

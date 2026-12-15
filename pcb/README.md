@@ -1,6 +1,6 @@
 # The custom controller board
 
-One 80 × 58 mm board that replaces the two bought boards: 12 V in, a fan header, two thermocouple inputs, USB-C. It is here as an alternative to the plug-together build in the main README, not a replacement for it.
+The 80 × 58 mm board the controller is built around: 12 V in, a fan header, two thermocouple inputs, USB-C. The [main README](../README.md) covers the whole build; this page is about the board itself: what is on it, how to order it, and how to bring one up.
 
 ![Top side](eggboard-top.png)
 
@@ -63,7 +63,7 @@ The two thermocouple chips are $11–12 of each board's $18–20 in parts. Leavi
 
 1. **USB-C only, no 12 V.** A computer should see a new serial device. Nothing should get warm.
    - **If Windows reports "Device Descriptor Request Failed", change ports before suspecting the board.** That happened on a PC's USB-C / USB4 ports with every board; a plain USB-A port with an A-to-C cable worked at once.
-2. **Load the firmware.** In `firmware/egg_controller/config.h` set `#define BOARD BOARD_EGGBOARD`. Arduino IDE board: **ESP32S3 Dev Module**, *USB CDC On Boot: Enabled*, *Flash Size: 8MB*. If the upload cannot connect, hold BOOT, tap RESET, release BOOT, and try again. From a command line:
+2. **Load the firmware.** `firmware/egg_controller/config.h` is already set for this board (`#define BOARD BOARD_EGGBOARD`). Arduino IDE board: **ESP32S3 Dev Module**, *USB CDC On Boot: Enabled*, *Flash Size: 8MB*. If the upload cannot connect, hold BOOT, tap RESET, release BOOT, and try again. From a command line:
    ```
    arduino-cli core install esp32:esp32
    arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M firmware/egg_controller
@@ -85,12 +85,12 @@ The status light is red. If you have a multimeter, before step 4 check for about
 
 ## A case for it
 
-`stl/box_pcb.stl` and `stl/lid_pcb.stl` (from the same CAD file as everything else) hold this board on the fan in place of the two-board case: four M3 × 8 screws for the board, four for the lid. The openings were rechecked against the ordered parts on 14 December 2026: the 12 V jack's window is centred on the jack's barrel (6.5 mm above the board), and the lid has a 3 mm hole over the status light.
+`stl/box_pcb.stl` and `stl/lid_pcb.stl` (from the same CAD file as everything else) hold this board on the fan: four M3 × 8 screws for the board, four for the lid. The openings were rechecked against the ordered parts on 14 December 2026: the 12 V jack's window is centred on the jack's barrel (6.5 mm above the board), and the lid has a 3 mm hole over the status light.
 
 For a display there are two cases:
 
 - **Adafruit OLED (product 326):** print `stl/lid_pcb_oled.stl` instead of the plain lid, plug the display into the QWIIC socket with one 100 mm cable, and set `USE_OLED 1` in `config.h`.
-- **The common blue four-pin 0.96" OLED module** (pins labelled GND VCC SCL SDA, sold in multi-packs): print **`stl/box_pcb_deep.stl`** and **`stl/lid_pcb_oled_generic.stl`**. The deeper box is needed because the module's pins and the jumper sockets on them stick about 20 mm out of its back.
+- **The common blue four-pin 0.96" OLED module** (pins labelled GND VCC SCL SDA, sold in multi-packs; this is the one the main README and its pictures show): print **`stl/box_pcb_deep.stl`** and **`stl/lid_pcb_oled_generic.stl`**. The deeper box is needed because the module's pins and the jumper sockets on them stick about 20 mm out of its back.
   1. Before printing the lid, check your module against the three sizes it assumes: board 27.3 mm wide and 27.8 mm tall, and 6.8 mm from the board's top edge (the pin edge) to the top of the lit area. If yours differs by more than about 1 mm, change `og_pcb` or `og_lit_top` in the CAD file and re-export.
   2. Drop the module between the four corner guides under the lid, screen against the window, **pin row toward the lid edge farthest from the fan**. The window sits closer to that end of the frame. Fix it with a dab of hot glue at two corners.
   3. Connect it with a "Qwiic to female jumper" cable: black to GND, red to VCC, blue to SDA, yellow to SCL, **going by the labels on the module, not the order of the wires**. These modules are labelled GND VCC SCL SDA, so the last two cross over compared with the cable. Swapped SDA and SCL just gives a blank screen; nothing is damaged.
@@ -114,18 +114,17 @@ Checked:
 - **Every catalogue number** was checked against JLCPCB's part page and is the intended part.
 - **Placement and rotation of every part** were checked in JLCPCB's 3D placement preview before ordering (7 December 2026), including pin-1 and polarity marks.
 - **First-board checklist** (after ordering): no net with a single pin; power tracks 0.5 mm; the underside ground plane is one piece covering 85 % of the board; the Qwiic pin order matches SparkFun's boards; the barrel jack's datasheet confirms centre pin to the fuse and sleeve to ground. The jack's two in-line pins are 6.3 mm apart on its drawing against 6.0 mm on the footprint, which its 1 mm-wide slots absorb.
-- **The firmware for this board** passes the same simulated cook as the other build (44 checks), with stand-ins for the MAX31855 chips, the fan power switch and the inverted speed signal.
+- **The firmware for this board** passes a simulated cook (46 checks, 47 with the display), with stand-ins for the MAX31855 chips, the fan power switch and the inverted speed signal.
 - **The case** clears the board, its connectors and plugs in the CAD model.
-- **On real boards (15 December 2026):** the firmware compiled unchanged with esp32 core 3.3.12 and runs. USB, the USB protection chip and regulator placement, the fan switch and speed reading on 12 V, a pit thermocouple, the display and WiFi all work on the bench.
+- **On real boards (15 December 2026):** the firmware compiled unchanged with esp32 core 3.3.12 and runs. USB, the USB protection chip and regulator placement, the fan switch and speed reading on 12 V, a pit thermocouple, the display and WiFi all work on the bench. The screw terminals were fitted by the assembly house and a probe reads through the PIT one.
 
 Not checked:
 
 - **No second person has reviewed the circuit.** The datasheet review above is my own check of my own design.
-- **Whether the screw terminals from the catalogue drop into the footprint used.** It is KiCad's generic one for 3.5 mm two-way terminals, with 1.2 mm holes; I had no dimensioned drawing for the exact part.
 - **The track routing is by a simple home-made router**, because the usual autorouter could not be run here. It is electrically valid by KiCad's rules, but it has not been looked at for noise: the switching regulator's layout is workable rather than tidy, and the thermocouple inputs run 10–15 mm from the radio module.
 - **A cook.** Nothing has yet been run on a fire, so noise on the thermocouple readings with the fan running, WiFi range from the yard, and behaviour over hours are still unknown.
 - **The FOOD input and the servo header** have not been reported as tried.
-- **The exact firmware in this folder.** The bench boards run the 7 December firmware plus WiFi fixes made on the bench. Those fixes were then written into this copy separately; this copy passes the desktop simulation but has not itself been through the ESP32 compiler.
+- **The exact firmware in this repository on a board.** The bench boards run the 7 December firmware plus WiFi fixes made on the bench, which is the same in function. This repository's copy compiled without errors with the real toolchain on 15 December 2026 (esp32 core 3.3.12, with the display option) and passes the desktop simulation, but it has not yet been flashed. Since that compile it selects this board by default and a compiler warning in the fan-speed counter was tidied.
 
 ## Changing the design
 

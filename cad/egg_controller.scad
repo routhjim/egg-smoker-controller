@@ -8,7 +8,8 @@
 // Print everything in PETG or ASA/ABS. The vent plate touches the grill: ASA/ABS preferred, never PLA.
 
 check_th = 0;   // disc angle for check_damper, 0 (open) .. lever_travel (shut)
-part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | coupler | box | lid | lid_oled | fit_test | box_pcb | lid_pcb | lid_pcb_oled | assembly
+part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | coupler | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
+                   // (box | lid | lid_oled | fit_test are the case for the two bought boards, see docs/plug-together.md)
 
 $fn = 96;
 eps = 0.01;
@@ -65,7 +66,8 @@ coupler_wall = 2.4;
 coupler_fit  = 0.35; // diametral clearance on the stubs
 
 /* [Electronics case] */
-// Holds the two purchased boards. All positions below are in "board coordinates": millimetres
+// This first case is for the plug-together alternative (two purchased boards). The case for the
+// custom board is further down, under "case for the custom board". All positions below are in "board coordinates": millimetres
 // from the bottom-left corner of the fan controller board, looking into the open case with the
 // fan headers along the bottom edge. Board dimensions are from the makers' published design files.
 case_depth = 27;    // inside depth: room for the fan plug and the bend in its cable
@@ -524,7 +526,8 @@ module pcb_lid(oled = false) {
 }
 
 // The custom board with its tall parts, plugs and wires. For the picture and the clash check.
-module pcb_mock() {
+// usb = false leaves out the USB plug, which is only there while loading firmware.
+module pcb_mock(usb = true) {
     g = 0.05; t = fc_thk;
     translate([0, 0, fc_lift + g]) {
         color("seagreen") cube([pb[0], pb[1], t]);
@@ -543,7 +546,7 @@ module pcb_mock() {
         color("black") {
             translate([34.2, 0.4, t + 10.1]) cube([11.5, 7.3, 10]);               // fan plug and cable bend
             translate([-0.2, 19.0, t + 6.5]) rotate([0, -90, 0]) cylinder(d = 12, h = 40);        // 12 V plug
-            translate([-0.47 - 30, 35.3, t + 1.6 - 3.3]) cube([30, 11.4, 6.6]);   // USB-C plug
+            if (usb) translate([-0.47 - 30, 35.3, t + 1.6 - 3.3]) cube([30, 11.4, 6.6]);   // USB-C plug
         }
         color("green") for (y = [41, 25]) {                                       // screw terminals and their wires
             translate([71.4, y, t]) cube([8.7, 8.4, 9]);
@@ -568,7 +571,8 @@ module fan_mock() {
 // The disc as it sits in the stack, turned th degrees from wide open (0) toward shut (lever_travel).
 module placed_disc(th, body = true, pip = true) { rotate(th) mirror([0, 0, 1]) shutter_disc(body, pip); }
 
-module assembly(explode = 0) {
+// two_board = true shows the case for the plug-together alternative instead of the custom board's.
+module assembly(explode = 0, two_board = false) {
     e = explode;
     translate([0, 0, -spacer_thk - fan_thk - e]) fan_mock();
     color("orange") translate([0, 0, -spacer_thk - 0.5*e]) spacer();
@@ -581,9 +585,19 @@ module assembly(explode = 0) {
     // box stands above the fan, floor against the intake face, opening toward the user
     zb = -spacer_thk - fan_thk - 2*e;
     translate([0, fan_size/2, zb]) mirror([0, 0, 1]) {
-        color("steelblue") box();
-        translate([case_o[0], case_o[1], case_floor]) part_mocks();
-        color("lightsteelblue", 0.6) translate([0, 0, case_floor + case_depth + 0.8*e]) lid();
+        if (two_board) {
+            color("steelblue") box();
+            translate([case_o[0], case_o[1], case_floor]) part_mocks();
+            color("lightsteelblue", 0.6) translate([0, 0, case_floor + case_depth + 0.8*e]) lid();
+        } else {                                  // custom board, deep box, lid with the four-pin display
+            d = case_depth_deep;
+            color("steelblue") pcb_box(d);
+            translate([pb_o[0], pb_o[1], case_floor]) pcb_mock(usb = false);
+            translate([0, 0, case_floor + d + 0.8*e]) {
+                translate(pb_o) og_mock(oled_at_pcb);
+                color("lightsteelblue", 0.6) pcb_lid("generic");
+            }
+        }
     }
 }
 
@@ -598,6 +612,8 @@ else if (part == "box") box();
 else if (part == "lid") translate([0, 0, lid_thk]) rotate([180, 0, 0]) lid();
 else if (part == "assembly") rotate([90, 0, 0]) assembly(0);     // as used: fan axis horizontal, box on top
 else if (part == "exploded") rotate([90, 0, 0]) assembly(40);
+else if (part == "assembly_two_board") rotate([90, 0, 0]) assembly(0, true);
+else if (part == "exploded_two_board") rotate([90, 0, 0]) assembly(40, true);
 else if (part == "fit_test") fit_test();
 else if (part == "lid_oled") translate([0, 0, lid_thk]) rotate([180, 0, 0]) lid(true);
 else if (part == "lid_pcb_oled") translate([0, 0, lid_thk]) rotate([180, 0, 0]) pcb_lid(true);
@@ -621,6 +637,7 @@ else if (part == "box_pcb") pcb_box();
 else if (part == "box_pcb_deep") pcb_box(case_depth_deep);
 else if (part == "lid_pcb") translate([0, 0, lid_thk]) rotate([180, 0, 0]) pcb_lid();
 else if (part == "box_pcb_filled") { color("steelblue") pcb_box(); translate([pb_o[0], pb_o[1], case_floor]) pcb_mock(); }   // picture only
+else if (part == "box_pcb_deep_filled") { color("steelblue") pcb_box(case_depth_deep); translate([pb_o[0], pb_o[1], case_floor]) pcb_mock(usb = false); }   // picture only
 else if (part == "check_box_pcb") intersection() {                 // must be empty: the custom board and its plugs clear its case
     translate([pb_o[0], pb_o[1], case_floor]) pcb_mock();
     union() { pcb_box(); translate([0, 0, case_floor + case_depth]) pcb_lid(); }

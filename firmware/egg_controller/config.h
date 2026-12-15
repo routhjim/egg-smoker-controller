@@ -3,10 +3,11 @@
 #pragma once
 
 // ---- which board ----
-#define BOARD_FANCONTROLLER 1   // Arthofer / Elecrow "WiFi Fancontroller" rev 3.x + SparkFun Qwiic MCP9600 reader
-#define BOARD_EGGBOARD      2   // the custom board in pcb/
+#define BOARD_FANCONTROLLER 1   // the plug-together alternative: Arthofer / Elecrow "WiFi Fancontroller" rev 3.x
+                                // + SparkFun Qwiic MCP9600 reader (docs/plug-together.md)
+#define BOARD_EGGBOARD      2   // the custom board in pcb/ (EGG r1). This is the default.
 #ifndef BOARD
-#define BOARD BOARD_FANCONTROLLER
+#define BOARD BOARD_EGGBOARD
 #endif
 
 #define TC_MCP9600  1           // thermocouple reader on I2C
@@ -30,7 +31,8 @@ static const int8_t PIN_FAN_TACH[FAN_PORTS] = {16, 17, 18, 21};
 #endif
 
 #elif BOARD == BOARD_EGGBOARD
-// Pin numbers are those in pcb/circuit.py. Arduino IDE board: "ESP32S3 Dev Module".
+// Pin numbers are those in pcb/circuit.py. Arduino IDE board: "ESP32S3 Dev Module",
+// USB CDC On Boot: Enabled, Flash Size: 8MB.
 #define TC_CHIP         TC_MAX31855
 #define PIN_TC_SCK      12
 #define PIN_TC_SO       13

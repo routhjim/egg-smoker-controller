@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Export every printable part to ../stl and render preview images to ../docs.
+# The pictures show the custom-board build (deep box, lid for the four-pin display).
 # Extra arguments are passed to openscad, e.g.  ./build.sh -D vent_w=150 -D vent_h=70
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -13,3 +14,5 @@ $X openscad -q -D 'part="assembly"' "$@" --imgsize=1600,1200 --camera=0,0,0,68,0
     --colorscheme=Tomorrow -o ../docs/assembly.png egg_controller.scad
 $X openscad -q -D 'part="exploded"' "$@" --imgsize=1800,1200 --camera=0,0,0,68,0,35,500 --viewall --autocenter \
     --colorscheme=Tomorrow -o ../docs/exploded.png egg_controller.scad
+$X openscad -q -D 'part="box_pcb_deep_filled"' "$@" --imgsize=1500,1100 --camera=0,0,0,50,0,25,300 --viewall --autocenter \
+    --colorscheme=Tomorrow -o ../docs/box_layout.png egg_controller.scad

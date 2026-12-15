@@ -1,7 +1,7 @@
 // Egg / kamado smoker temperature controller
-// Boards (pick one with BOARD in config.h):
-//   Arthofer / Elecrow "WiFi Fancontroller" rev 3.x + SparkFun Qwiic MCP9600 reader. Arduino IDE: "ESP32S2 Dev Module".
-//   The custom board in pcb/ (ESP32-S3, two MAX31855 inputs, fan power switch). Arduino IDE: "ESP32S3 Dev Module".
+// Boards (BOARD in config.h):
+//   The custom board in pcb/ (ESP32-S3, two MAX31855 inputs, fan power switch). The default. Arduino IDE: "ESP32S3 Dev Module".
+//   Alternative: Arthofer / Elecrow "WiFi Fancontroller" rev 3.x + SparkFun Qwiic MCP9600 reader. Arduino IDE: "ESP32S2 Dev Module".
 // Arduino-ESP32 core 2.x or 3.x.
 // Output:  a 12 V 4-pin PC fan. The damper is set by hand.
 // UI:      web page over WiFi (http://egg.local or the "EggController" hotspot).
@@ -186,10 +186,10 @@ static void readProbes() {
 
 // ----------------------------------------------------------------- fan
 volatile uint32_t tachCount[4];
-static void IRAM_ATTR tachIsr0() { tachCount[0]++; }
-static void IRAM_ATTR tachIsr1() { tachCount[1]++; }
-static void IRAM_ATTR tachIsr2() { tachCount[2]++; }
-static void IRAM_ATTR tachIsr3() { tachCount[3]++; }
+static void IRAM_ATTR tachIsr0() { tachCount[0] = tachCount[0] + 1; }
+static void IRAM_ATTR tachIsr1() { tachCount[1] = tachCount[1] + 1; }
+static void IRAM_ATTR tachIsr2() { tachCount[2] = tachCount[2] + 1; }
+static void IRAM_ATTR tachIsr3() { tachCount[3] = tachCount[3] + 1; }
 static void (*const tachIsr[4])() = {tachIsr0, tachIsr1, tachIsr2, tachIsr3};
 
 static void fanWrite(float dutyPct) {
