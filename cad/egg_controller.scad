@@ -8,7 +8,7 @@
 // Print everything in PETG or ASA/ABS. The vent plate touches the grill: ASA/ABS preferred, never PLA.
 
 check_th = 0;   // disc angle for check_damper, 0 (open) .. lever_travel (shut)
-part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | vent_fit_test | coupler | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
+part = "assembly"; // spacer | damper_plate | shutter_disc | funnel | vent_plate | vent_fit_test | coupler | clamp_set | clamp_top | clamp_bottom | clamp_wedge | stack_pin_top | stack_pin_bottom | box_pcb | box_pcb_deep | lid_pcb | lid_pcb_oled | lid_pcb_oled_generic | assembly
                    // (box | lid | lid_oled | fit_test are the case for the two bought boards, see docs/plug-together.md)
 
 $fn = 96;
@@ -69,6 +69,24 @@ vent_curve_r  = 0;    // 0 = flat (flexes into a curved track). Otherwise radius
 coupler_len  = 46;
 coupler_wall = 2.4;
 coupler_fit  = 0.35; // diametral clearance on the stubs
+
+/* [Printed clamps: hold the stack together without bolts] */
+// Four C-shaped clips slide onto the corners of the stack from the sides. A wedge pushed in
+// through a window in each clip, between the clip and the funnel's flange, tightens it. Four
+// plain pins in the bolt holes keep the layers lined up. The two top corners are thicker than
+// the bottom two (the case's ears are there), so there are two lengths of clip and of pin.
+clamp_w      = 16;    // width of a clip, along the edge of the stack
+clamp_reach  = 14;    // how far its jaws reach in from the edge
+clamp_spine  = 7;
+clamp_jaw    = 5;
+clamp_fit    = 0.4;   // gap between the clip's spine and the edge of the stack
+clamp_play   = 0.3;   // slack on the fan side before the wedge goes in
+wedge_taper  = 8;     // the wedge thickens 1 mm in this many
+wedge_tip    = 1.6;
+wedge_w      = 8.4;
+wedge_lead   = 6;     // how far the wedge's tip passes the jaw when everything is nominal
+wedge_spare  = 5;     // extra length before the head, for a stack thinner than drawn
+pin_d        = 4.0;   // alignment pins for the 4.5 mm bolt holes
 
 /* [Electronics case] */
 // This first case is for the plug-together alternative (two purchased boards). The case for the
@@ -572,6 +590,82 @@ module pcb_mock(usb = true) {
     }
 }
 
+// ---------------------------------------------------------------- printed clamps
+stack_bottom = fan_thk + spacer_thk + plate_thk + flange_thk;   // fan's intake face to the funnel flange's top face
+stack_top    = stack_bottom + case_floor;                       // the same where the case's ears sit on the fan
+clamp_yc     = fan_size/2 - clamp_w/2;                          // clips sit right at the corners, clear of the lever's shelf
+function wedge_h(u) = wedge_tip + (clamp_reach + wedge_lead - u)/wedge_taper;   // wedge thickness, u mm in from the stack's edge
+
+// Clip profile. u = distance in from the stack's edge, v = distance from the fan-side face.
+module clamp_profile(T) {
+    c = clamp_fit; S = clamp_spine; J = clamp_jaw; R = clamp_reach;
+    top = T + wedge_h(-c) + J;
+    offset(r = -1) offset(r = 1) polygon([
+        [-c - S, -clamp_play - J], [R, -clamp_play - J], [R, -clamp_play], [-c, -clamp_play],
+        [-c, T + wedge_h(-c)], [R, T + wedge_h(R)], [R, top], [-c - S, top]]);
+}
+
+// One clip for a stack T thick. Print as exported: lying on its side, no supports.
+module clamp(T) {
+    c = clamp_fit; S = clamp_spine;
+    difference() {
+        linear_extrude(clamp_w) clamp_profile(T);
+        // window through the spine for the wedge; its roof follows the wedge's slope
+        translate([0, 0, (clamp_w - wedge_w - 0.6)/2]) linear_extrude(wedge_w + 0.6) polygon([
+            [-c - S - 1, T - 0.4], [-c + 1.5, T - 0.4],
+            [-c + 1.5, T + wedge_h(-c + 1.5) + 0.4], [-c - S - 1, T + wedge_h(-c - S - 1) + 0.4]]);
+    }
+}
+
+// The wedge. Print as exported: on its side, so both sliding faces come out smooth.
+module clamp_wedge() {
+    L = clamp_reach + wedge_lead + clamp_fit + clamp_spine + wedge_spare;   // tip to head
+    linear_extrude(wedge_w) polygon([
+        [0, 0], [L + 6, 0], [L + 6, 9], [L, 9], [L, wedge_tip + L/wedge_taper], [0, wedge_tip]]);
+}
+
+// Alignment pin for a stack T thick: 1 mm shorter than the stack, flat underneath so it prints lying down.
+module stack_pin(T) {
+    L = T - 1;
+    intersection() {
+        rotate([0, 90, 0]) hull() {
+            translate([0, 0, 0.6]) cylinder(d = pin_d, h = L - 1.2, $fn = 32);
+            cylinder(d = pin_d - 1.2, h = L, $fn = 32);
+        }
+        translate([-1, -pin_d, -pin_d/2 + 0.5]) cube([L + 2, 2*pin_d, pin_d]);
+    }
+}
+
+// Everything for one unit, laid out to print in one go.
+module clamp_set() {
+    y0 = clamp_play + clamp_jaw;
+    for (i = [0, 1]) {
+        translate([i*30, y0, 0]) clamp(stack_top);
+        translate([60 + i*30, y0, 0]) clamp(stack_bottom);
+    }
+    for (i = [0 : 3]) translate([-7, -14 - i*13, 0]) clamp_wedge();
+    for (i = [0, 1]) {
+        translate([52, -12 - i*9, pin_d/2 - 0.5]) stack_pin(stack_top);
+        translate([52, -32 - i*9, pin_d/2 - 0.5]) stack_pin(stack_bottom);
+    }
+}
+
+// The clamps as they sit on the assembled stack (assembly coordinates: z = 0 is the damper plate's fan-side face).
+// back = how far each wedge is drawn short of fully home; the clash check uses a little, so that
+// faces which touch in use do not count as a clash.
+module placed_clamps(back = 0, pins = true, wedges_only = false, clips_only = false) {
+    zt = plate_thk + flange_thk;                                // top face of the funnel flange
+    for (sx = [-1, 1], sy = [-1, 1]) {
+        T = sy > 0 ? stack_top : stack_bottom;
+        yc = sy*clamp_yc;
+        color("crimson") if (!wedges_only) multmatrix([[-sx, 0, 0, sx*fan_size/2], [0, 0, 1, yc - clamp_w/2], [0, 1, 0, zt - T], [0, 0, 0, 1]]) clamp(T);
+        ut = clamp_reach + wedge_lead - back;                   // where the wedge's tip is
+        color("gold") if (!clips_only) multmatrix([[sx, 0, 0, sx*(fan_size/2 - ut)], [0, 0, 1, yc - wedge_w/2], [0, 1, 0, zt + (back > 0 ? 0.02 : 0)], [0, 0, 0, 1]])
+            clamp_wedge();
+        if (pins) color("white") translate([sx*fan_hole_pitch/2, sy*fan_hole_pitch/2, zt - T + 0.5]) rotate([0, -90, 0]) stack_pin(T);
+    }
+}
+
 // ---------------------------------------------------------------- preview
 module fan_mock() {
     color("dimgray") difference() {
@@ -587,8 +681,9 @@ module fan_mock() {
 module placed_disc(th, body = true, pip = true) { rotate(th) mirror([0, 0, 1]) shutter_disc(body, pip); }
 
 // two_board = true shows the case for the plug-together alternative instead of the custom board's.
-module assembly(explode = 0, two_board = false) {
+module assembly(explode = 0, two_board = false, clamps = true) {
     e = explode;
+    if (clamps && e == 0) placed_clamps(pins = false);
     translate([0, 0, -spacer_thk - fan_thk - e]) fan_mock();
     color("orange") translate([0, 0, -spacer_thk - 0.5*e]) spacer();
     color("gold") translate([0, 0, -0.2*e]) placed_disc(lever_travel/2);
@@ -623,6 +718,39 @@ else if (part == "shutter_disc") shutter_disc();
 else if (part == "funnel") funnel();
 else if (part == "vent_plate") vent_plate();
 else if (part == "vent_fit_test") vent_fit_test();
+else if (part == "clamp_top") clamp(stack_top);
+else if (part == "clamp_bottom") clamp(stack_bottom);
+else if (part == "clamp_wedge") clamp_wedge();
+else if (part == "stack_pin_top") translate([0, 0, pin_d/2 - 0.5]) stack_pin(stack_top);
+else if (part == "stack_pin_bottom") translate([0, 0, pin_d/2 - 0.5]) stack_pin(stack_bottom);
+else if (part == "clamp_set") clamp_set();
+else if (part == "clamp_demo") {                                   // picture only: one corner, clip and wedge
+    color("dimgray") translate([0, 0, -spacer_thk - fan_thk]) difference() {
+        linear_extrude(fan_thk) rsq(fan_size, corner_r); translate([0, 0, -1]) cylinder(d = fan_bore, h = fan_thk + 2); bolt_holes(fan_thk); }
+    color("orange") translate([0, 0, -spacer_thk]) spacer();
+    color("orange") damper_plate();
+    color("darkorange") translate([0, 0, plate_thk]) funnel();
+    color("steelblue") translate([0, fan_size/2, -spacer_thk - fan_thk]) mirror([0, 0, 1]) pcb_box(case_depth_deep);
+    placed_clamps();
+}
+else if (part == "check_clamps") intersection() {                  // must be empty: clips, wedges and pins touch nothing they should not
+    placed_clamps(back = 0.5);
+    union() {
+        translate([0, 0, -spacer_thk - fan_thk]) difference() {     // fan frame as a solid block with its bore and holes
+            linear_extrude(fan_thk) rsq(fan_size, corner_r);
+            translate([0, 0, -1]) cylinder(d = fan_bore, h = fan_thk + 2);
+            bolt_holes(fan_thk);
+        }
+        translate([0, 0, -spacer_thk]) spacer();
+        for (th = [0, lever_travel/2, lever_travel]) placed_disc(th);
+        damper_plate();
+        translate([0, 0, plate_thk]) funnel();
+        translate([0, fan_size/2, -spacer_thk - fan_thk]) mirror([0, 0, 1]) {
+            pcb_box(case_depth_deep);
+            translate([pb_o[0], pb_o[1], case_floor]) pcb_mock();
+        }
+    }
+}
 else if (part == "coupler") coupler();
 else if (part == "box") box();
 else if (part == "lid") translate([0, 0, lid_thk]) rotate([180, 0, 0]) lid();

@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p ../stl ../docs
-for p in spacer damper_plate shutter_disc funnel vent_plate vent_fit_test coupler box lid lid_oled fit_test box_pcb box_pcb_deep lid_pcb lid_pcb_oled lid_pcb_oled_generic; do
+for p in spacer damper_plate shutter_disc funnel vent_plate vent_fit_test coupler clamp_set clamp_top clamp_bottom clamp_wedge stack_pin_top stack_pin_bottom box lid lid_oled fit_test box_pcb box_pcb_deep lid_pcb lid_pcb_oled lid_pcb_oled_generic; do
     echo "== $p"
     openscad -q -D "part=\"$p\"" "$@" -o "../stl/$p.stl" egg_controller.scad
 done
@@ -16,3 +16,5 @@ $X openscad -q -D 'part="exploded"' "$@" --imgsize=1800,1200 --camera=0,0,0,68,0
     --colorscheme=Tomorrow -o ../docs/exploded.png egg_controller.scad
 $X openscad -q -D 'part="box_pcb_deep_filled"' "$@" --imgsize=1500,1100 --camera=0,0,0,50,0,25,300 --viewall --autocenter \
     --colorscheme=Tomorrow -o ../docs/box_layout.png egg_controller.scad
+$X openscad -q -D 'part="clamp_demo"' "$@" --imgsize=1500,1100 --camera=0,0,0,62,0,205,400 --viewall --autocenter \
+    --colorscheme=Tomorrow -o ../docs/clamps.png egg_controller.scad
