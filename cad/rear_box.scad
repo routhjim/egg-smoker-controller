@@ -135,7 +135,22 @@ module shell() {
         translate([0, 0, -eps]) cylinder(d = pilot_d, h = 12);
     }
     display_holder();
+    cable_clips();
 }
+
+// ---------------------------------------------------------------- display cable
+// The display's cable runs down the inside of the right wall to the Qwiic socket beside the probe
+// terminals. Two clips hold it there, in front of the terminals: posts hanging from the front
+// wall with a 6 mm channel behind them, open toward the cover, so the cable presses in from the back.
+clip_y  = [24, 50];
+clip_x  = pb_in[1][0] - 7.2;     // post's inner face
+module cable_clips() for (y = clip_y) translate([0, y - 0.8, 0]) {
+    translate([clip_x, 0, 20]) cube([1.2, 1.6, depth - wall - 20 + eps]);                  // post
+    translate([clip_x, 0, depth - wall - 2]) cube([pb_in[1][0] - clip_x + eps, 1.6, 2 + eps]);   // joined to the side wall at the front
+}
+cable_path = [[40, 40, 22], [60, 46, 26], [77, 44, 26], [77, 24, 26], [76, 17, 20], [75.6, 14, 14.2]];   // ends on top of the Qwiic socket
+module cable_mock() color("gold") for (i = [0 : len(cable_path) - 2])
+    hull() { translate(cable_path[i]) sphere(d = 4, $fn = 16); translate(cable_path[i + 1]) sphere(d = 4, $fn = 16); }
 
 // ---------------------------------------------------------------- back cover, with the board's posts
 module cover() {
@@ -166,7 +181,9 @@ module box_demo(open = false) {
     color("dimgray") cover();
     board_mock();
     display_mock();
+    cable_mock();
     if (!open) color("steelblue", 0.9) shell();
+    else color("steelblue") cable_clips();
 }
 
 // box coordinates -> fan coordinates (fan axis = z, funnel flange on z = 0, box behind at negative z)
@@ -210,4 +227,5 @@ else if (part == "exploded") rotate([90, 0, 0]) {    // same as installed, pulle
 else if (part == "check") {      // must be empty: board, plugs, display and its wires clear the box
     intersection() { union() { shell(); cover(); } board_mock(); }
     intersection() { union() { shell(); cover(); } display_mock(); }
+    intersection() { union() { shell(); cover(); board_mock(); } cable_mock(); }
 }
