@@ -11,8 +11,8 @@
 //    rotor up against the fixed cone, which is what seals it when shut.
 //  * Clicks: vertical ridges on the rotor ring and a springy finger in the flange.
 //  * Nozzle: a sleeve held on the stub by another V ridge, so it spins to screw into the metal
-//    adapter while the rest stays still. It is the one part that starts in mid-air: it stands on
-//    eight thin pins that snap when you first twist it.
+//    adapter while the rest stays still. It sits on a solid ring with one empty layer between
+//    them, like a support's top gap: it prints on a full surface and a firm twist breaks it free.
 //
 // UNTESTED DRAFT: nothing here has been printed.
 //   openscad -D 'part="one_piece"' -o one_piece_funnel.stl one_piece_funnel.scad
@@ -92,8 +92,7 @@ sr_h     = 1.2;
 /* [Nozzle] */
 sleeve_z  = 87.5;   // bottom of the nozzle's sleeve
 sleeve_ro = 23.4;
-tab_n     = 8;      // break-off pins under the sleeve
-tab_d     = [1.8, 0.6];
+seat_gap  = 0.2;    // the empty layer between the ring and the sleeve: set it to your layer height
 
 // ---------------------------------------------------------------- derived
 A    = ring_h + ring_ro;                    // where the rotor's outer cone surface meets the axis
@@ -219,18 +218,17 @@ module nozzle() {
     }
 }
 
-// break-off pins between the shell and the bottom of the sleeve
-module tabs() {
-    r = (stub_od/2 + gap + sleeve_ro)/2;
-    for (i = [0 : tab_n - 1]) rotate(i*360/tab_n + 11.25) translate([r, 0, sleeve_z - 7.5])
-        cylinder(d1 = tab_d[0], d2 = tab_d[1], h = 7.5 + 0.2, $fn = 16);
-}
+// solid ring the sleeve prints on, one layer below it, rising out of the funnel's shoulder
+module seat() rotate_extrude()
+    let(shell_z = function(r) hub_h + (hub_r - r)*(stub_z - hub_h)/(hub_r - stub_od/2))   // the funnel's outer surface
+    polygon([[stub_od/2 - 0.1, shell_z(stub_od/2) - 1], [sleeve_ro, shell_z(sleeve_ro) - 1],
+             [sleeve_ro, sleeve_z - seat_gap], [stub_od/2 - 0.1, sleeve_z - seat_gap]]);
 
 module one_piece() {
     fixed_body();
     rotate(th) rotor();
     nozzle();
-    tabs();
+    seat();
 }
 
 if (part == "one_piece") one_piece();
@@ -246,7 +244,7 @@ else if (part == "section") difference() {
         color("silver") fixed_body();
         color("orange") rotate(th) rotor();
         color("teal") nozzle();
-        color("red") tabs();
+        color("red") seat();
     }
     translate([-200, -400, -10]) cube([400, 400, 300]);
 }
