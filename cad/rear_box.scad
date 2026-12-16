@@ -195,6 +195,18 @@ else if (part == "installed") rotate([90, 0, 0]) {   // as it hangs on the grill
     for (x = [-1, 1], y = [-1, 1]) color("orange") translate([x*fan_hole_pitch/2, y*fan_hole_pitch/2, -fan_thk - gap]) spacer();
     to_fan() { color("dimgray") cover(); color("steelblue") shell(); }
 }
+else if (part == "exploded") rotate([90, 0, 0]) {    // same as installed, pulled apart along the bolts
+    e = 45;
+    color("silver") one_piece();
+    translate([0, 0, -e]) fan_mock();
+    for (x = [-1, 1], y = [-1, 1]) {
+        color("orange") translate([x*fan_hole_pitch/2, y*fan_hole_pitch/2, -fan_thk - gap - 2*e]) spacer();
+        color("gold") translate([x*fan_hole_pitch/2, y*fan_hole_pitch/2, -fan_thk - gap - ear_t - 3*e]) cylinder(d = 4, h = fan_thk + gap + ear_t + 3*e + 5);   // bolt line
+    }
+    translate([0, 0, -3*e]) to_fan() { color("steelblue") shell(); display_mock(); }
+    translate([0, 0, -4*e]) to_fan() board_mock();
+    translate([0, 0, -4.5*e]) to_fan() color("dimgray") cover();
+}
 else if (part == "check") {      // must be empty: board, plugs, display and its wires clear the box
     intersection() { union() { shell(); cover(); } board_mock(); }
     intersection() { union() { shell(); cover(); } display_mock(); }
