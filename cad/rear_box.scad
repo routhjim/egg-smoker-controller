@@ -16,6 +16,7 @@
 
 use <egg_controller.scad>        // pcb_mock(), og_mock(): the board and display as drawn for the old case
 use <one_piece_funnel.scad>      // one_piece(), for the assembly picture
+use <flames.scad>                // badge2d(): J1mTronic and flames for the cover
 
 part = "assembly";
 
@@ -52,6 +53,9 @@ gap   = 15;      // air gap between the fan and the box (the spacers' length)
 ear_t = 5;
 nut_af = 7.3;    // M4 nut across flats, with play
 nut_h  = 3.3;
+
+/* [Cover art] */
+art_depth = 0.6;   // the badge is cut this deep into the cover's outer face; cover_art fills it in a second colour
 
 /* [Display] */
 disp_x  = 40;              // centre of the module across the box
@@ -153,6 +157,10 @@ module cable_mock() color("gold") for (i = [0 : len(cable_path) - 2])
     hull() { translate(cable_path[i]) sphere(d = 4, $fn = 16); translate(cable_path[i + 1]) sphere(d = 4, $fn = 16); }
 
 // ---------------------------------------------------------------- back cover, with the board's posts
+// the badge as it sits on the cover's outer face. Seen from behind the box, x runs the other way, so it is mirrored.
+module cover_art2d() translate(bc) mirror([1, 0]) badge2d();
+module cover_art() translate([0, 0, -eps]) linear_extrude(art_depth + eps) cover_art2d();
+
 module cover() {
     difference() {
         hull() {                                   // soft back edge
@@ -163,6 +171,7 @@ module cover() {
             translate([0, 0, -eps]) cylinder(d = 3.4, h = cov + 2*eps);
             translate([0, 0, -eps]) cylinder(d1 = 6.6, d2 = 3.4, h = 1.6);     // countersunk, from outside
         }
+        cover_art();
     }
     for (h = pb_holes) translate([h[0], h[1], cov - eps]) difference() {
         cylinder(d = 7, h = fc_lift + eps);
@@ -197,6 +206,8 @@ module fan_mock() color("#333") translate([0, 0, -fan_thk]) difference() {
 
 if (part == "shell") translate([0, 0, zf]) rotate([180, 0, 0]) shell();
 else if (part == "cover") cover();
+else if (part == "cover_art") cover_art();     // second colour: load with cover.stl as one object
+else if (part == "cover_back") rotate([0, 180, 0]) { color("dimgray") cover(); color("orangered") cover_art(); }   // picture: seen from behind
 else if (part == "spacer") spacer();
 else if (part == "box_demo") box_demo();
 else if (part == "box_open") box_demo(true);

@@ -20,6 +20,7 @@
 //   part = section | one_piece | rotor | fixed | nozzle | clash (should come out empty)
 
 use <egg_controller.scad>   // nozzle_ridge(): the same thread as the tested nozzle adapter
+use <flames.scad>           // tongue(): the flames on the cone
 
 part = "section";
 th   = -22.5;   // damper angle: -travel/2 = wide open (as printed), +travel/2 = shut
@@ -190,6 +191,7 @@ module fixed_body() {
         translate([0, 0, -1]) linear_extrude(slot_h + 1) sector2d(ring_ro, 120, -slot_half, slot_half);
         // pocket round the click finger
         rotate(finger_a) translate([band - 1, -finger_w/2 - 0.8, 1]) cube([3.2, finger_w + 1.6, click_z[1] + 0.5 - 1]);
+        damper_scale();
         // bolt holes
         for (x = [-1, 1], y = [-1, 1]) translate([x*fan_hole_pitch/2, y*fan_hole_pitch/2, -1]) cylinder(d = bolt_d, h = plate_thk + 2, $fn = 32);
     }
@@ -228,8 +230,40 @@ module seat() rotate_extrude()
     polygon([[stub_od/2 - 0.1, shell_z(stub_od/2) - 1], [ro, shell_z(ro) - 1], [ro, z45(ro)],
              [l + gap*s2 - seat_gap, sleeve_z - seat_gap], [stub_od/2 - 0.1, sleeve_z - seat_gap]]);
 
+// ---------------------------------------------------------------- looks
+/* [Flames on the cone] */
+flame_n    = 7;      // spread round the cone, leaving the lever and its scale clear
+flame_w    = 21;
+flame_h    = [30, 46];   // shortest, tallest
+flame_lean = 11;
+flame_t    = 1.2;        // how far they stand off the cone
+
+// raised flames licking up the cone from the flange. Separate body: print in the funnel's colour or a second one.
+module funnel_flames() {
+    k = (hub_r - stub_od/2)/(stub_z - hub_h);          // the cone's outer surface loses k of radius per mm up
+    sl = flame_t*sqrt(1 + k*k);
+    h = rands(flame_h[0], flame_h[1], flame_n, 3);
+    intersection() {
+        for (i = [0 : flame_n - 1]) rotate(60 + i*240/(flame_n - 1)) rotate([90, 0, 90]) linear_extrude(hub_r + 5)
+            translate([0, hub_h - 0.01]) { tongue(flame_w, h[i], flame_lean); translate([-flame_w/2, -sl - 1]) square([flame_w, sl + 1.02]); }
+        // the cone's surface, thickened by flame_t, with a 45 degree skirt down the hub so the flames' feet don't overhang
+        rotate_extrude() polygon([[hub_r - 0.3, hub_h - sl - 0.3], [hub_r, hub_h - sl], [hub_r + sl, hub_h], [stub_od/2 + sl, stub_z], [stub_od/2 - 0.3, stub_z]]);
+    }
+}
+
+// a click-by-click scale on the flange's hub beside the lever, cut 0.6 mm in: long ticks at the
+// ends and the middle, OPEN at the wide-open end, SHUT at the other.
+module damper_scale() {
+    n = round(travel/click_step);
+    for (k = [0 : n]) let(a = -travel/2 + k*click_step, major = k == 0 || k == n || 2*k == n)
+        rotate(a) translate([hub_r - 0.6, -0.4, major ? 7.5 : 10]) cube([2, 0.8, major ? 6 : 3.5]);
+    for (e = [[-1, "OPEN"], [1, "SHUT"]]) rotate(e[0]*(travel/2 + 9)) translate([hub_r - 0.6, 0, 9.5])
+        rotate([90, 0, 90]) linear_extrude(2) text(e[1], size = 3.2, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+}
+
 module one_piece() {
     fixed_body();
+    funnel_flames();
     rotate(th) rotor();
     nozzle();
     seat();
@@ -239,6 +273,9 @@ if (part == "one_piece") one_piece();
 else if (part == "rotor") rotate(th) rotor();
 else if (part == "fixed") fixed_body();
 else if (part == "nozzle") nozzle();
+else if (part == "looks") { color("#2b2b2b") { fixed_body(); rotate(th) rotor(); nozzle(); seat(); } color("orangered") funnel_flames(); }   // picture: two colours
+else if (part == "flames") funnel_flames();          // second colour: load with one_piece_funnel.stl as one object
+else if (part == "one_piece_plain") { fixed_body(); rotate(th) rotor(); nozzle(); seat(); }   // without the flames
 else if (part == "clash") {   // anything here means two parts that should move freely overlap
     intersection() { fixed_body(); rotate(th) rotor(); }
     intersection() { fixed_body(); nozzle(); }
