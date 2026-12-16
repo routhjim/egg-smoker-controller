@@ -1,0 +1,252 @@
+// One-piece funnel: damper, funnel and threaded nozzle printed in place as a single part.
+// Replaces spacer + shutter disc + damper plate + funnel + nozzle adapter. Stack becomes:
+//   (case ears) -> 120 mm fan -> this part -> metal fan adapter on the grill
+//
+// Print flange down, no supports, PETG or ASA/ABS. Every moving surface is a 45 degree slope or
+// a vertical wall with `gap` of air around it, so nothing that moves is printed in mid-air:
+//
+//  * Damper: two nested 45 degree cones with matching windows. The inner one (the rotor) starts
+//    on the bed as a ring and turns with a lever that comes out under the flange; a V ridge on
+//    the ring sits in a V groove in the flange, so it cannot fall out. Fan pressure pushes the
+//    rotor up against the fixed cone, which is what seals it when shut.
+//  * Clicks: vertical ridges on the rotor ring and a springy finger in the flange.
+//  * Nozzle: a sleeve held on the stub by another V ridge, so it spins to screw into the metal
+//    adapter while the rest stays still. It is the one part that starts in mid-air: it stands on
+//    eight thin pins that snap when you first twist it.
+//
+// UNTESTED DRAFT: nothing here has been printed.
+//   openscad -D 'part="one_piece"' -o one_piece_funnel.stl one_piece_funnel.scad
+//   part = section | one_piece | rotor | fixed | nozzle | clash (should come out empty)
+
+use <egg_controller.scad>   // nozzle_ridge(): the same thread as the tested nozzle adapter
+
+part = "section";
+th   = -22.5;   // damper angle: -travel/2 = wide open (as printed), +travel/2 = shut
+
+$fn = 120;
+eps = 0.01;
+s2  = sqrt(2);
+
+// ---- shared with egg_controller.scad: keep these in step
+fan_hole_pitch = 105;
+bolt_d         = 4.5;
+stub_od        = 38.0;
+stub_id        = 33.6;
+nozzle_root_d  = 31.75;
+nozzle_thread_d= 34.93;
+nozzle_pitch   = 3.175;
+nozzle_turns   = 3.5;
+nozzle_lead    = 3;
+nozzle_shrink  = 0.3;
+
+/* [Print-in-place clearance] */
+gap = 0.5;          // air between every moving surface and its neighbour, measured square to the surface
+
+/* [Flange] */
+flange_w  = 136;    // wider than the fan so the groove and the click finger have wall round them
+flange_r  = 8;
+plate_thk = 5;
+hub_r     = 67;
+hub_h     = 14;
+
+/* [Rotor: a ring on the bed, then a 45 degree cone] */
+ring_ri = 58.3;     // sits outside the fan's 116 mm bore, on the frame
+ring_ro = 60.3;
+ring_h  = 13;
+vr_z    = 8;        // V ridge that keeps it captive
+vr_h    = 2;
+cone_t  = 2.0;      // wall of both cones
+
+/* [Windows] */
+win_n     = 4;
+win_angle = 38;
+win_r_in  = 41;     // measured flat, looking down the axis. Open area through the slanted cone is ~1.4x this
+                    // projection: about 1500 mm2, the same as the original flat damper, for fine control
+win_r_out = 50;
+win_corner= 2;
+travel    = 45;     // open to shut
+fslots    = 1;      // >1 splits the fixed cone's windows with ribs (not needed: the cone above a window supports itself)
+frib      = 3;      // degrees
+
+/* [Lever] */
+lever_w   = 12;
+lever_t   = 2.4;
+lever_len = 92;
+slot_h    = 3.4;    // the lever's tunnel under the flange: 1 mm of air over it
+
+/* [Clicks] */
+click_step = 2.5;   // degrees per click
+click_h    = 0.8;   // ridge height
+click_z    = [2, 7];
+finger_t   = 1.0;
+finger_w   = 6;
+finger_a   = 180;   // where the finger sits, opposite the lever
+pip_gap    = 0.35;
+
+/* [Funnel and stub] */
+stub_z   = 86;
+stub_len = 20;
+sr_z     = 98;      // V ridge on the stub that holds the nozzle
+sr_h     = 1.2;
+
+/* [Nozzle] */
+sleeve_z  = 87.5;   // bottom of the nozzle's sleeve
+sleeve_ro = 23.4;
+tab_n     = 8;      // break-off pins under the sleeve
+tab_d     = [1.8, 0.6];
+
+// ---------------------------------------------------------------- derived
+A    = ring_h + ring_ro;                    // where the rotor's outer cone surface meets the axis
+band = ring_ro + click_h + gap;             // inner face of the click finger
+fc_top_r = A + (gap + cone_t)*s2 - hub_h;   // where the fixed cone's top meets the hub top
+slot_half = travel/2 + asin((lever_w/2 + 0.8)/(ring_ro + gap));
+stub_t   = stub_z + stub_len;
+rn  = (nozzle_root_d - nozzle_shrink)/2;
+rb  = rn - 2.4;
+zoc = stub_t + 2;                           // sleeve's outer cone starts
+zc  = zoc + (sleeve_ro - rn);               // neck starts
+zt  = zc + nozzle_turns*nozzle_pitch + nozzle_lead;
+
+// ---------------------------------------------------------------- 2D sections (x = radius, y = height)
+module rotor2d() polygon([
+    [ring_ri, 0], [ring_ro, 0], [ring_ro, vr_z], [ring_ro + vr_h, vr_z + vr_h], [ring_ro, vr_z + 2*vr_h],
+    [ring_ro, ring_h], [0, A], [0, A - cone_t*s2], [ring_ri, A - cone_t*s2 - ring_ri]]);
+
+module halfplane() translate([0, -50]) square([300, 400]);
+
+module cavity2d() intersection() {     // the rotor plus `gap` all round
+    halfplane();
+    offset(delta = gap) rotor2d();
+}
+
+module fixed_cone2d() {
+    R = hub_r - 1;
+    polygon([[0, A + gap*s2], [R, A - R + gap*s2], [R, A - R + (gap + cone_t)*s2], [0, A + (gap + cone_t)*s2]]);
+}
+
+module stub2d() {
+    translate([stub_id/2, stub_z - eps]) square([(stub_od - stub_id)/2, stub_len + eps]);
+    polygon([[stub_od/2 - 0.1, sr_z - 0.1], [stub_od/2 + sr_h, sr_z + sr_h], [stub_od/2 - 0.1, sr_z + 2*sr_h + 0.1]]);   // 45 degree flanks
+}
+
+// ---------------------------------------------------------------- helpers
+module rsq(w, r) offset(r) square(w - 2*r, center = true);
+
+module sector2d(r_in, r_out, a0, a1) {
+    n = max(2, ceil((a1 - a0)/2));
+    polygon(concat(
+        [for (i = [0:n])    let(a = a0 + (a1 - a0)*i/n) [r_out*cos(a), r_out*sin(a)]],
+        [for (i = [n:-1:0]) let(a = a0 + (a1 - a0)*i/n) [r_in*cos(a),  r_in*sin(a)]]));
+}
+
+module win2d(a0, a1) offset(win_corner) offset(delta = -win_corner) sector2d(win_r_in, win_r_out, a0, a1);
+
+// rotor windows: one wide opening each. Fixed windows: same span (optionally split by ribs).
+module rotor_windows(z0, z1) translate([0, 0, z0]) linear_extrude(z1 - z0)
+    for (i = [0 : win_n - 1]) let(c = (i + 0.5)*360/win_n + travel/2) win2d(c - win_angle/2, c + win_angle/2);
+
+module fixed_windows(z0, z1) translate([0, 0, z0]) linear_extrude(z1 - z0)
+    for (i = [0 : win_n - 1], k = [0 : fslots - 1]) let(c = (i + 0.5)*360/win_n,
+            w = (win_angle - (fslots - 1)*frib)/fslots, a0 = c - win_angle/2 + k*(w + frib))
+        sector2d(win_r_in, win_r_out, a0, a0 + w);
+
+// ---------------------------------------------------------------- rotor (drawn at angle 0 = lever on +X; placed at `th`)
+module rotor() {
+    difference() {
+        rotate_extrude() rotor2d();
+        rotor_windows(ring_h, A + 1);
+    }
+    // lever, out through the tunnel under the flange
+    translate([ring_ro - 1, -lever_w/2, 0]) cube([lever_len - ring_ro + 1, lever_w, lever_t]);
+    translate([lever_len - 10, -8, 0]) cube([10, 16, 12]);
+    // click ridges: in valleys when th is a whole number of clicks from wide open
+    for (a = [finger_a - travel/2 - 5 : click_step : finger_a + travel/2 + 5])
+        rotate(a + click_step/2) translate([0, 0, click_z[0]]) linear_extrude(click_z[1] - click_z[0])
+            polygon([[ring_ro - 0.1, -0.8], [ring_ro - 0.1, 0.8], [ring_ro + click_h, 0]]);
+}
+
+// ---------------------------------------------------------------- everything that does not move
+module fixed_body() {
+    difference() {
+        union() {
+            difference() {
+                linear_extrude(plate_thk) rsq(flange_w, flange_r);
+                translate([0, 0, -1]) cylinder(r = ring_ri, h = plate_thk + 2);
+            }
+            rotate_extrude() polygon([[ring_ri, 0], [hub_r, 0], [hub_r, hub_h], [ring_ri, hub_h]]);
+            difference() {
+                rotate_extrude() fixed_cone2d();
+                fixed_windows(hub_h - 20, A + 10);
+            }
+            rotate_extrude() polygon([[fc_top_r, hub_h - eps], [hub_r, hub_h - eps], [stub_od/2, stub_z], [stub_id/2, stub_z]]);
+            rotate_extrude() stub2d();
+        }
+        rotate_extrude() cavity2d();
+        // room for the click ridges to pass, only where they travel
+        rotate([0, 0, finger_a - travel - 10]) rotate_extrude(angle = 2*travel + 20)
+            translate([ring_ri, -1]) square([band - ring_ri, click_z[1] + gap + 1]);
+        // the lever's tunnel
+        translate([0, 0, -1]) linear_extrude(slot_h + 1) sector2d(ring_ro, 120, -slot_half, slot_half);
+        // pocket round the click finger
+        rotate(finger_a) translate([band - 1, -finger_w/2 - 0.8, 1]) cube([3.2, finger_w + 1.6, click_z[1] + 0.5 - 1]);
+        // bolt holes
+        for (x = [-1, 1], y = [-1, 1]) translate([x*fan_hole_pitch/2, y*fan_hole_pitch/2, -1]) cylinder(d = bolt_d, h = plate_thk + 2, $fn = 32);
+    }
+    // the finger, rooted on the pocket floor, with its pip sitting in a valley between two ridges
+    rotate(finger_a) {
+        translate([band, -finger_w/2, 1 - eps]) cube([finger_t, finger_w, click_z[1] - 1 + eps]);
+        translate([0, 0, click_z[0] + 1]) linear_extrude(click_z[1] - click_z[0] - 1)
+            polygon([[band + eps, -1.3], [ring_ro + pip_gap, -0.37], [ring_ro + pip_gap, 0.37], [band + eps, 1.3]]);
+    }
+}
+
+// ---------------------------------------------------------------- nozzle (spins on the stub)
+module nozzle() {
+    difference() {
+        rotate_extrude() difference() {
+            polygon([[stub_od/2 + gap, sleeve_z], [sleeve_ro, sleeve_z], [sleeve_ro, zoc], [rn, zc], [rn, zt - 0.8],
+                     [rn - 0.8, zt], [rb, zt], [rb, stub_t + gap + (stub_od/2 + gap - rb)], [stub_od/2 + gap, stub_t + gap]]);
+            offset(delta = gap) stub2d();
+        }
+        // grip flutes
+        for (i = [0 : 11]) rotate(i*30) translate([sleeve_ro, 0, sleeve_z + 3]) rotate(45) cube([1.6, 1.6, zoc - sleeve_z - 4], center = false);
+    }
+    d = (nozzle_thread_d - nozzle_root_d)/2;
+    difference() {
+        translate([0, 0, zc - d - 0.7]) nozzle_ridge(nozzle_turns*nozzle_pitch + d + 0.7, nozzle_pitch);
+        translate([0, 0, zc - d - 1]) cylinder(r = rb, h = 50);                       // keep the bore open
+        translate([0, 0, zt - 0.8]) cylinder(r = 30, h = 50);
+    }
+}
+
+// break-off pins between the shell and the bottom of the sleeve
+module tabs() {
+    r = (stub_od/2 + gap + sleeve_ro)/2;
+    for (i = [0 : tab_n - 1]) rotate(i*360/tab_n + 11.25) translate([r, 0, sleeve_z - 7.5])
+        cylinder(d1 = tab_d[0], d2 = tab_d[1], h = 7.5 + 0.2, $fn = 16);
+}
+
+module one_piece() {
+    fixed_body();
+    rotate(th) rotor();
+    nozzle();
+    tabs();
+}
+
+if (part == "one_piece") one_piece();
+else if (part == "rotor") rotate(th) rotor();
+else if (part == "fixed") fixed_body();
+else if (part == "nozzle") nozzle();
+else if (part == "clash") {   // anything here means two parts that should move freely overlap
+    intersection() { fixed_body(); rotate(th) rotor(); }
+    intersection() { fixed_body(); nozzle(); }
+}
+else if (part == "section") difference() {
+    union() {
+        color("silver") fixed_body();
+        color("orange") rotate(th) rotor();
+        color("teal") nozzle();
+        color("red") tabs();
+    }
+    translate([-200, -400, -10]) cube([400, 400, 300]);
+}
