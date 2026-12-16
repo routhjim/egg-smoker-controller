@@ -11,8 +11,9 @@
 //    rotor up against the fixed cone, which is what seals it when shut.
 //  * Clicks: vertical ridges on the rotor ring and a springy finger in the flange.
 //  * Nozzle: a sleeve held on the stub by another V ridge, so it spins to screw into the metal
-//    adapter while the rest stays still. It sits on a solid ring with one empty layer between
-//    them, like a support's top gap: it prints on a full surface and a firm twist breaks it free.
+//    adapter while the rest stays still. Its underside flares out at 45 degrees from a narrow lip,
+//    and only that lip rests on a ring, one empty layer below it, like a support's top gap: a
+//    twist breaks it free.
 //
 // UNTESTED DRAFT: nothing here has been printed.
 //   openscad -D 'part="one_piece"' -o one_piece_funnel.stl one_piece_funnel.scad
@@ -92,7 +93,8 @@ sr_h     = 1.2;
 /* [Nozzle] */
 sleeve_z  = 87.5;   // bottom of the nozzle's sleeve
 sleeve_ro = 23.4;
-seat_gap  = 0.2;    // the empty layer between the ring and the sleeve: set it to your layer height
+seat_gap  = 0.2;    // the empty layer between the ring and the sleeve's lip: set it to your layer height
+seat_land = 1.0;    // width of that lip; outside it the sleeve's underside flares out at 45 degrees
 
 // ---------------------------------------------------------------- derived
 A    = ring_h + ring_ro;                    // where the rotor's outer cone surface meets the axis
@@ -203,7 +205,8 @@ module fixed_body() {
 module nozzle() {
     difference() {
         rotate_extrude() difference() {
-            polygon([[stub_od/2 + gap, sleeve_z], [sleeve_ro, sleeve_z], [sleeve_ro, zoc], [rn, zc], [rn, zt - 0.8],
+            polygon([[stub_od/2 + gap, sleeve_z], [stub_od/2 + gap + seat_land, sleeve_z],
+                     [sleeve_ro, sleeve_z + sleeve_ro - stub_od/2 - gap - seat_land], [sleeve_ro, zoc], [rn, zc], [rn, zt - 0.8],
                      [rn - 0.8, zt], [rb, zt], [rb, stub_t + gap + (stub_od/2 + gap - rb)], [stub_od/2 + gap, stub_t + gap]]);
             offset(delta = gap) stub2d();
         }
@@ -221,8 +224,9 @@ module nozzle() {
 // solid ring the sleeve prints on, one layer below it, rising out of the funnel's shoulder
 module seat() rotate_extrude()
     let(shell_z = function(r) hub_h + (hub_r - r)*(stub_z - hub_h)/(hub_r - stub_od/2))   // the funnel's outer surface
-    polygon([[stub_od/2 - 0.1, shell_z(stub_od/2) - 1], [sleeve_ro, shell_z(sleeve_ro) - 1],
-             [sleeve_ro, sleeve_z - seat_gap], [stub_od/2 - 0.1, sleeve_z - seat_gap]]);
+    let(l = stub_od/2 + gap + seat_land, ro = sleeve_ro + 1, z45 = function(r) sleeve_z + (r - l) - gap*s2)
+    polygon([[stub_od/2 - 0.1, shell_z(stub_od/2) - 1], [ro, shell_z(ro) - 1], [ro, z45(ro)],
+             [l + gap*s2 - seat_gap, sleeve_z - seat_gap], [stub_od/2 - 0.1, sleeve_z - seat_gap]]);
 
 module one_piece() {
     fixed_body();
