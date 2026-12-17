@@ -55,7 +55,7 @@ nut_af = 7.3;    // M4 nut across flats, with play
 nut_h  = 3.3;
 
 /* [Cover art] */
-art_depth = 0.6;   // the badge is cut this deep into the cover's outer face; cover_art fills it in a second colour
+art_depth = 0.2;   // one first layer: the badge is inlaid in the cover's outer (bed) face only; cover_art fills it in a second colour
 
 /* [Display] */
 disp_x  = 40;              // centre of the module across the box
@@ -206,7 +206,7 @@ module fan_mock() color("#333") translate([0, 0, -fan_thk]) difference() {
 
 if (part == "shell") translate([0, 0, zf]) rotate([180, 0, 0]) shell();
 else if (part == "cover") cover();
-else if (part == "cover_art") cover_art();     // second colour: load with cover.stl as one object
+else if (part == "cover_art") linear_extrude(art_depth) cover_art2d();     // second colour: load with cover.stl as one object
 else if (part == "cover_back") rotate([0, 180, 0]) { color("dimgray") cover(); color("orangered") cover_art(); }   // picture: seen from behind
 else if (part == "spacer") spacer();
 else if (part == "box_demo") box_demo();
