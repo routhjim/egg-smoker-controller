@@ -33,9 +33,12 @@ pilot_d        = 2.6;
 fc_lift        = 5;      // board posts
 fc_thk         = 1.6;
 pb_holes       = [[3.5, 3.5], [76.5, 3.5], [3.5, 54.5], [76.5, 54.5]];
-pb_in          = [[-0.6, -8], [80.6, -8], [80.6, 66], [-0.6, 66]];          // inside of the box, board coordinates
-pb_out         = [[-3, -10.4], [83, -10.4], [83, 68.4], [-3, 68.4]];        // outside
-pb_screws      = [[3, -4.4], [77, -4.4], [77, 62.4], [3, 62.4]];            // cover screws
+// The box is qw wider than the old case on the right (terminal / Qwiic) side: the Qwiic plug goes in
+// from the board's edge and its wires need room to leave it and bend up toward the cable clips.
+qw             = 8;
+pb_in          = [[-0.6, -8], [80.6 + qw, -8], [80.6 + qw, 66], [-0.6, 66]];          // inside of the box, board coordinates
+pb_out         = [[-3, -10.4], [83 + qw, -10.4], [83 + qw, 68.4], [-3, 68.4]];        // outside
+pb_screws      = [[3, -4.4], [77 + qw, -4.4], [77 + qw, 62.4], [3, 62.4]];            // cover screws
 og_pcb         = [27.3, 27.8];
 og_top         = 4.7;
 og_lit_top     = 6.8;
@@ -58,7 +61,7 @@ nut_h  = 3.3;
 art_depth = 0.2;   // one first layer: the badge is inlaid in the cover's outer (bed) face only; cover_art fills it in a second colour
 
 /* [Display] */
-disp_x  = 40;              // centre of the module across the box
+disp_x  = 40 + qw/2;       // centre of the module across the box (the box's centre line)
 disp_z1 = depth - wall - 1.6;   // its header (pin) edge, toward the fan
 fit     = og_fit;
 snap_len = 14;   // spring tab length
@@ -152,9 +155,16 @@ module cable_clips() for (y = clip_y) translate([0, y - 0.8, 0]) {
     translate([clip_x, 0, 20]) cube([1.2, 1.6, depth - wall - 20 + eps]);                  // post
     translate([clip_x, 0, depth - wall - 2]) cube([pb_in[1][0] - clip_x + eps, 1.6, 2 + eps]);   // joined to the side wall at the front
 }
-cable_path = [[40, 40, 22], [60, 46, 26], [77, 44, 26], [77, 24, 26], [76, 17, 20], [75.6, 14, 14.2]];   // ends on top of the Qwiic socket
-module cable_mock() color("gold") for (i = [0 : len(cable_path) - 2])
-    hull() { translate(cable_path[i]) sphere(d = 4, $fn = 16); translate(cable_path[i + 1]) sphere(d = 4, $fn = 16); }
+// The Qwiic plug goes into the socket's side from the board's edge (+x); the wires leave it there,
+// bend up toward the fan and run along the right wall, through the clips, to the display.
+q_plug = [[78.65, 8.6, 9.3], [84, 14.4, 12.3]];     // plug body and the start of its wires, box coordinates
+cable_path = [[disp_x, 40, 22], [64, 46, 26], [pb_in[1][0] - 3.3, 44, 26], [pb_in[1][0] - 3.3, 24, 26],
+              [pb_in[1][0] - 2.6, 13, 20], [pb_in[1][0] - 2.6, 11.5, 13.5], [85, 11.5, 11]];   // ends at the plug
+module cable_mock() color("gold") {
+    for (i = [0 : len(cable_path) - 2])
+        hull() { translate(cable_path[i]) sphere(d = 4, $fn = 16); translate(cable_path[i + 1]) sphere(d = 4, $fn = 16); }
+    translate(q_plug[0]) cube(q_plug[1] - q_plug[0]);
+}
 
 // ---------------------------------------------------------------- back cover, with the board's posts
 // the badge as it sits on the cover's outer face. Seen from behind the box, x runs the other way, so it is mirrored.
