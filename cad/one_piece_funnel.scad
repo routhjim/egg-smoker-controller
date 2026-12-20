@@ -14,7 +14,10 @@
 //  * Clicks: vertical ridges on the rotor ring and a springy finger in the flange.
 //  * Nozzle: a sleeve held on the stub by another V ridge, so it spins to screw into the metal
 //    adapter while the rest stays still. Two ways to make it (nozzle_mode):
-//      "separate" (default): its own print, so it can be a heat-resistant plastic, since it is the
+//      "snap" (default): a turned aluminium nozzle (nozzle_metal, machined_parts.py, nozzle_drawing.py).
+//        Six slots down the stub make spring fingers whose barbs click into a groove inside the nozzle;
+//        the barbs ride round in it, so the nozzle still spins to screw into the face plate.
+//      "separate": its own print, so it can be a heat-resistant plastic, since it is the
 //        part that touches the grill's hot metal adapter. It slides onto the stub and is held by two
 //        pins of 1.75 mm filament pushed through holes in its sleeve; the pins run in a groove round
 //        the stub, so it still spins. Pull the pins out with pliers to take it off.
@@ -29,7 +32,7 @@ use <egg_controller.scad>   // nozzle_ridge(): the same thread as the tested noz
 use <flames.scad>           // tongue(): the flames on the cone
 
 part = "section";
-nozzle_mode = "separate";   // separate | in_place
+nozzle_mode = "snap";       // snap | separate | in_place
 slim_flange = true;         // round flange with four bolt ears, instead of a full square: less plastic
 th   = -22.5;   // damper angle: -travel/2 = wide open (as printed), +travel/2 = shut
 
@@ -99,6 +102,16 @@ stub_len = 20;
 sr_z     = 98;      // V ridge on the stub that holds the nozzle
 sr_h     = 1.2;
 
+/* [Snap: spring fingers on the stub click into a groove inside the (metal) nozzle] */
+snap_n     = 6;     // fingers, made by slots down from the top of the stub
+snap_slot  = 1.6;   // slot width
+snap_len   = 14;    // slot length = finger length. Bending strain ~1.5*t*deflection/len^2 = 1.3%, well inside PETG's ~4%
+barb_h     = 1.1;   // how far each finger's barb stands out from the stub
+barb_z     = 101;   // bottom of the barbs: a 45 degree back face, so a firm pull still takes the nozzle off
+barb_flat  = 1.0;
+groove_clr = 0.25;  // air round the barbs in the nozzle's groove, so it spins freely
+metal_bore = 28;    // the machined nozzle's bore: a little more open than the printed one's 26.6 mm
+
 /* [Nozzle] */
 sleeve_z  = 87.5;   // bottom of the nozzle's sleeve
 sleeve_ro = 23.4;
@@ -145,6 +158,17 @@ module fixed_cone2d() {
 }
 
 module stub_plain2d() translate([stub_id/2, stub_z - eps]) square([(stub_od - stub_id)/2, stub_len + eps]);
+module stub_snap2d() {
+    stub_plain2d();
+    polygon([[stub_od/2 - 0.1, barb_z], [stub_od/2 + barb_h, barb_z + barb_h], [stub_od/2 + barb_h, barb_z + barb_h + barb_flat], [stub_od/2 - 0.1, stub_z + stub_len]]);
+}
+module snap_slots() for (i = [0 : snap_n - 1]) rotate(i*360/snap_n + 180/snap_n) {
+    translate([stub_id/2 - 1, -snap_slot/2, stub_z + stub_len - snap_len]) cube([(stub_od - stub_id)/2 + barb_h + 2, snap_slot, snap_len + 1]);
+    translate([stub_id/2 - 1, 0, stub_z + stub_len - snap_len]) rotate([0, 90, 0]) cylinder(d = snap_slot, h = (stub_od - stub_id)/2 + barb_h + 2, $fn = 16);
+}
+// the nozzle's internal groove the barbs sit in; its lower edge is the lip they snap over
+module snap_groove2d() translate([stub_od/2, barb_z - 0.3]) square([barb_h + groove_clr, stub_z + stub_len + fit_gap - barb_z + 0.3]);
+
 module stub2d() {
     translate([stub_id/2, stub_z - eps]) square([(stub_od - stub_id)/2, stub_len + eps]);
     polygon([[stub_od/2 - 0.1, sr_z - 0.1], [stub_od/2 + sr_h, sr_z + sr_h], [stub_od/2 - 0.1, sr_z + 2*sr_h + 0.1]]);   // 45 degree flanks
@@ -220,7 +244,7 @@ module fixed_body() {
             }
             // funnel wall: the stub's 2.2 mm (measured across) all the way down to the hub
             rotate_extrude() polygon([[hub_r - (stub_od - stub_id)/2, hub_h - eps], [hub_r, hub_h - eps], [stub_od/2, stub_z], [stub_id/2, stub_z]]);
-            rotate_extrude() if (nozzle_mode == "separate") stub_plain2d(); else stub2d();
+            rotate_extrude() if (nozzle_mode == "separate") stub_plain2d(); else if (nozzle_mode == "snap") stub_snap2d(); else stub2d();
         }
         rotate_extrude() cavity2d();
         // room for the click ridges to pass, only where they travel
@@ -231,6 +255,7 @@ module fixed_body() {
         // pocket round the click finger
         rotate(finger_a) translate([band - 1, -finger_w/2 - 0.8, 1]) cube([3.2, finger_w + 1.6, click_z[1] + 0.5 - 1]);
         damper_scale();
+        if (nozzle_mode == "snap") snap_slots();
         if (nozzle_mode == "separate") rotate_extrude()     // the pins' groove
             polygon([[stub_od/2 + 0.1, groove_z - groove_dp - 0.1], [stub_od/2 - groove_dp, groove_z], [stub_od/2 + 0.1, groove_z + groove_dp + 0.1]]);
         // bolt holes
@@ -246,7 +271,7 @@ module fixed_body() {
 
 // ---------------------------------------------------------------- nozzle (spins on the stub)
 module nozzle() {
-    sep = nozzle_mode == "separate";
+    sep = nozzle_mode != "in_place";
     g = sep ? fit_gap : gap;
     difference() {
         rotate_extrude() difference() {
@@ -257,8 +282,9 @@ module nozzle() {
                  [rn - 0.8, zt], [rb, zt], [rb, stub_t + g + (stub_od/2 + g - rb)], [stub_od/2 + g, stub_t + g]],
                 sep ? [[stub_od/2 + g, sleeve_z + 1]] : []));
             offset(delta = g) if (sep) stub_plain2d(); else stub2d();
+            if (nozzle_mode == "snap") snap_groove2d();
         }
-        if (sep) for (s = [-1, 1]) translate([s*pin_r, 0, groove_z]) rotate([90, 0, 0])
+        if (nozzle_mode == "separate") for (s = [-1, 1]) translate([s*pin_r, 0, groove_z]) rotate([90, 0, 0])
             linear_extrude(2*sleeve_ro + 2, center = true) hull() {      // pin hole, pointed on top
                 circle(d = pin_hole, $fn = 24);
                 translate([0, pin_hole/2*sqrt(2)]) square(0.01, center = true);
@@ -271,6 +297,21 @@ module nozzle() {
         translate([0, 0, zc - d - 0.7]) nozzle_ridge(nozzle_turns*nozzle_pitch + d + 0.7, nozzle_pitch);
         translate([0, 0, zc - d - 1]) cylinder(r = rb, h = 50);                       // keep the bore open
         translate([0, 0, zt - 0.8]) cylinder(r = 30, h = 50);
+    }
+}
+
+// The nozzle as a turned aluminium part, for a machining quote: the thread is drawn as a plain
+// cylinder at its outside diameter, as machinists expect; the drawing calls it out as 1-3/8"-8 UN-2A.
+// No grip flutes (a knurl is optional).
+module nozzle_metal() {
+    ri = stub_od/2 + fit_gap;
+    rmaj = nozzle_thread_d/2;
+    rbm = metal_bore/2;
+    rotate_extrude() difference() {
+        polygon([[ri + 0.8, sleeve_z], [sleeve_ro - 0.6, sleeve_z], [sleeve_ro, sleeve_z + 0.6], [sleeve_ro, zoc],
+                 [rmaj, zoc + sleeve_ro - rmaj], [rmaj, zt - 1], [rmaj - 1, zt], [rbm, zt],
+                 [rbm, stub_t + fit_gap + (ri - rbm)], [ri, stub_t + fit_gap], [ri, sleeve_z + 0.8]]);
+        snap_groove2d();
     }
 }
 
@@ -331,6 +372,7 @@ if (part == "one_piece") one_piece();
 else if (part == "rotor") rotate(th) rotor();
 else if (part == "fixed") fixed_body();
 else if (part == "nozzle") nozzle();
+else if (part == "nozzle_metal") translate([0, 0, -sleeve_z]) nozzle_metal();   // for the machining quote, bottom at z = 0
 else if (part == "nozzle_print") translate([0, 0, -sleeve_z]) nozzle();   // separate nozzle, standing on its sleeve
 else if (part == "looks") { color("#2b2b2b") { fixed_body(); rotate(th) rotor(); nozzle(); if (nozzle_mode == "in_place") seat(); } color("orangered") funnel_flames(); }   // picture: two colours
 else if (part == "flames") funnel_flames();          // second colour: load with one_piece_funnel.stl as one object
@@ -338,6 +380,7 @@ else if (part == "one_piece_plain") { fixed_body(); rotate(th) rotor(); in_place
 else if (part == "clash") {   // anything here means two parts that should move freely overlap
     intersection() { fixed_body(); rotate(th) rotor(); }
     intersection() { fixed_body(); nozzle(); }
+    if (nozzle_mode == "snap") intersection() { fixed_body(); nozzle_metal(); }
     if (nozzle_mode == "separate") { intersection() { fixed_body(); pins(); } intersection() { nozzle(); pins(); } }
 }
 else if (part == "section") difference() {
