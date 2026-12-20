@@ -14,9 +14,10 @@
 //  * Clicks: vertical ridges on the rotor ring and a springy finger in the flange.
 //  * Nozzle: a sleeve held on the stub by another V ridge, so it spins to screw into the metal
 //    adapter while the rest stays still. Two ways to make it (nozzle_mode):
-//      "separate" (default): its own print, in a heat-resistant plastic if you like, since it is the
-//        part that touches the grill's hot metal adapter. Six slits in the sleeve let it snap over
-//        the stub's ridge; it still spins.
+//      "separate" (default): its own print, so it can be a heat-resistant plastic, since it is the
+//        part that touches the grill's hot metal adapter. It slides onto the stub and is held by two
+//        pins of 1.75 mm filament pushed through holes in its sleeve; the pins run in a groove round
+//        the stub, so it still spins. Pull the pins out with pliers to take it off.
 //      "in_place": printed on the funnel. Its underside flares out at 45 degrees from a narrow lip,
 //        and the lip rests on twelve small pads one empty layer below it; a twist breaks it free.
 //
@@ -100,11 +101,15 @@ sr_h     = 1.2;
 
 /* [Nozzle] */
 sleeve_z  = 87.5;   // bottom of the nozzle's sleeve
-sleeve_ro = nozzle_mode == "separate" ? 22.4 : 23.4;   // thinner when it has to flex to snap on
-snap_gap  = 0.3;    // separate nozzle: air round the stub (the ridge snaps past with sr_h - snap_gap of squeeze)
-slit_n    = 6;      // separate nozzle: slits up from the sleeve's bottom edge, so it can open over the ridge
-slit_w    = 1.2;
-slit_top  = sr_z + 2*sr_h + 2.5;   // slits run this high: past the ridge's groove
+sleeve_ro = 23.4;
+fit_gap   = 0.3;    // separate nozzle: air round the stub
+pin_d     = 1.75;   // separate nozzle: the pins are bits of filament...
+pin_hole  = 1.9;    // ...in holes this size (snug; teardrop-topped, so they print)
+groove_z  = 96;     // centre of the 90 degree V groove round the stub that the pins ride in
+groove_dp = 1.2;    // its depth
+pin_clear = 0.15;   // air between a pin and the groove's sides, so the nozzle spins freely
+pin_r     = stub_od/2 - groove_dp + (pin_d/2 + pin_clear)*sqrt(2);   // pin axis' distance from the funnel's axis
+pin_len   = 2*sqrt(sleeve_ro^2 - pin_r^2);             // a pin's length: through the sleeve, flush both ends
 seat_pads = 12;     // in-place nozzle: the ring under the lip is cut into this many pads...
 seat_pad_w= 3;      // ...this wide, so a twist breaks it free easily
 seat_gap  = 0.2;    // the empty layer between the ring and the sleeve's lip: set it to your layer height
@@ -139,6 +144,7 @@ module fixed_cone2d() {
     polygon([[0, A + gap*s2], [R, A - R + gap*s2], [R, A - R + (gap + cone_t)*s2], [0, A + (gap + cone_t)*s2]]);
 }
 
+module stub_plain2d() translate([stub_id/2, stub_z - eps]) square([(stub_od - stub_id)/2, stub_len + eps]);
 module stub2d() {
     translate([stub_id/2, stub_z - eps]) square([(stub_od - stub_id)/2, stub_len + eps]);
     polygon([[stub_od/2 - 0.1, sr_z - 0.1], [stub_od/2 + sr_h, sr_z + sr_h], [stub_od/2 - 0.1, sr_z + 2*sr_h + 0.1]]);   // 45 degree flanks
@@ -204,7 +210,7 @@ module fixed_body() {
             }
             // funnel wall: the stub's 2.2 mm (measured across) all the way down to the hub
             rotate_extrude() polygon([[hub_r - (stub_od - stub_id)/2, hub_h - eps], [hub_r, hub_h - eps], [stub_od/2, stub_z], [stub_id/2, stub_z]]);
-            rotate_extrude() stub2d();
+            rotate_extrude() if (nozzle_mode == "separate") stub_plain2d(); else stub2d();
         }
         rotate_extrude() cavity2d();
         // room for the click ridges to pass, only where they travel
@@ -215,6 +221,8 @@ module fixed_body() {
         // pocket round the click finger
         rotate(finger_a) translate([band - 1, -finger_w/2 - 0.8, 1]) cube([3.2, finger_w + 1.6, click_z[1] + 0.5 - 1]);
         damper_scale();
+        if (nozzle_mode == "separate") rotate_extrude()     // the pins' groove
+            polygon([[stub_od/2 + 0.1, groove_z - groove_dp - 0.1], [stub_od/2 - groove_dp, groove_z], [stub_od/2 + 0.1, groove_z + groove_dp + 0.1]]);
         // bolt holes
         for (x = [-1, 1], y = [-1, 1]) translate([x*fan_hole_pitch/2, y*fan_hole_pitch/2, -1]) cylinder(d = bolt_d, h = plate_thk + 2, $fn = 32);
     }
@@ -229,7 +237,7 @@ module fixed_body() {
 // ---------------------------------------------------------------- nozzle (spins on the stub)
 module nozzle() {
     sep = nozzle_mode == "separate";
-    g = sep ? snap_gap : gap;
+    g = sep ? fit_gap : gap;
     difference() {
         rotate_extrude() difference() {
             polygon(concat(sep
@@ -238,10 +246,13 @@ module nozzle() {
                 [[sleeve_ro, zoc], [rn, zc], [rn, zt - 0.8],
                  [rn - 0.8, zt], [rb, zt], [rb, stub_t + g + (stub_od/2 + g - rb)], [stub_od/2 + g, stub_t + g]],
                 sep ? [[stub_od/2 + g, sleeve_z + 1]] : []));
-            offset(delta = g) stub2d();
+            offset(delta = g) if (sep) stub_plain2d(); else stub2d();
         }
-        if (sep) for (i = [0 : slit_n - 1]) rotate(15 + i*360/slit_n)
-            translate([stub_od/2 - 1, -slit_w/2, sleeve_z - 1]) cube([sleeve_ro - stub_od/2 + 2, slit_w, slit_top - sleeve_z + 1]);
+        if (sep) for (s = [-1, 1]) translate([s*pin_r, 0, groove_z]) rotate([90, 0, 0])
+            linear_extrude(2*sleeve_ro + 2, center = true) hull() {      // pin hole, pointed on top
+                circle(d = pin_hole, $fn = 24);
+                translate([0, pin_hole/2*sqrt(2)]) square(0.01, center = true);
+            }
         // grip flutes
         for (i = [0 : 11]) rotate(i*30) translate([sleeve_ro, 0, sleeve_z + 3]) rotate(45) cube([1.6, 1.6, zoc - sleeve_z - 4], center = false);
     }
@@ -252,6 +263,8 @@ module nozzle() {
         translate([0, 0, zt - 0.8]) cylinder(r = 30, h = 50);
     }
 }
+
+module pins() for (s = [-1, 1]) translate([s*pin_r, 0, groove_z]) rotate([90, 0, 0]) cylinder(d = pin_d, h = pin_len, center = true, $fn = 24);
 
 // solid ring the sleeve prints on, one layer below it, rising out of the funnel's shoulder
 module seat() intersection() {
@@ -315,12 +328,14 @@ else if (part == "one_piece_plain") { fixed_body(); rotate(th) rotor(); in_place
 else if (part == "clash") {   // anything here means two parts that should move freely overlap
     intersection() { fixed_body(); rotate(th) rotor(); }
     intersection() { fixed_body(); nozzle(); }
+    if (nozzle_mode == "separate") { intersection() { fixed_body(); pins(); } intersection() { nozzle(); pins(); } }
 }
 else if (part == "section") difference() {
     union() {
         color("silver") fixed_body();
         color("orange") rotate(th) rotor();
         color("teal") nozzle();
+        if (nozzle_mode == "separate") color("gold") pins();
         if (nozzle_mode == "in_place") color("red") seat();
     }
     translate([-200, -400, -10]) cube([400, 400, 300]);
