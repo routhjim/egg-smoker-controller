@@ -162,14 +162,24 @@ module sector2d(r_in, r_out, a0, a1) {
 
 module win2d(a0, a1) offset(win_corner) offset(delta = -win_corner) sector2d(win_r_in, win_r_out, a0, a1);
 
-// rotor windows: one wide opening each. Fixed windows: same span (optionally split by ribs).
-module rotor_windows(z0, z1) translate([0, 0, z0]) linear_extrude(z1 - z0)
-    for (i = [0 : win_n - 1]) let(c = (i + 0.5)*360/win_n + travel/2) win2d(c - win_angle/2, c + win_angle/2);
+// Windows are cut square to the cones (between two 45 degree cones that cross them at r = win_r_in and
+// win_r_out), not straight down: the cone above a window then grows out over it at 45 degrees like the
+// rest of the cone, instead of starting as a thin strip printed in mid-air across the window.
+module window_band() rotate_extrude() polygon([[0, A - 2*win_r_out], [100, 100 + A - 2*win_r_out], [100, 100 + A - 2*win_r_in], [0, A - 2*win_r_in]]);
+module wedge(a0, a1) translate([0, 0, -50]) linear_extrude(250) sector2d(1, 100, a0, a1);
 
-module fixed_windows(z0, z1) translate([0, 0, z0]) linear_extrude(z1 - z0)
+// rotor windows: one wide opening each. Fixed windows: same span (optionally split by ribs).
+module rotor_windows(z0, z1) intersection() {
+    window_band();
+    for (i = [0 : win_n - 1]) let(c = (i + 0.5)*360/win_n + travel/2) wedge(c - win_angle/2, c + win_angle/2);
+}
+
+module fixed_windows(z0, z1) intersection() {
+    window_band();
     for (i = [0 : win_n - 1], k = [0 : fslots - 1]) let(c = (i + 0.5)*360/win_n,
             w = (win_angle - (fslots - 1)*frib)/fslots, a0 = c - win_angle/2 + k*(w + frib))
-        sector2d(win_r_in, win_r_out, a0, a0 + w);
+        wedge(a0, a0 + w);
+}
 
 // ---------------------------------------------------------------- rotor (drawn at angle 0 = lever on +X; placed at `th`)
 module rotor() {
