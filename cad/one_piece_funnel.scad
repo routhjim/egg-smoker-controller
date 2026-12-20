@@ -2,7 +2,9 @@
 // Replaces spacer + shutter disc + damper plate + funnel + nozzle adapter. Stack becomes:
 //   (case ears) -> 120 mm fan -> this part -> metal fan adapter on the grill
 //
-// Print flange down, no supports, PETG or ASA/ABS. Every moving surface is a 45 degree slope or
+// Print flange down, no supports, in PETG. The separate nozzle is the part that touches the grill's hot
+// metal adapter: print it in polycarbonate (PC) if you can, or have it turned in aluminium. Not ABS or
+// ASA, which give off styrene fumes if they overheat. Every moving surface is a 45 degree slope or
 // a vertical wall with `gap` of air around it, so nothing that moves is printed in mid-air:
 //
 //  * Damper: two nested 45 degree cones with matching windows. The inner one (the rotor) starts
