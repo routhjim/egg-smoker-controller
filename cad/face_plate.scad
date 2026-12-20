@@ -1,7 +1,8 @@
 // Thin metal face plate for the egg's draft door, cut from sheet (laser or waterjet).
 // The nozzle screws straight into it: the hole is just bigger than the nozzle's neck
-// between the ridges, and a slit off the hole lets the two edges spread one thread apart,
-// so the plate's edge winds into the groove between the ridges like a single thread turn.
+// between the ridges, and a short slit off the hole: bend the edge on one side of the slit
+// out and the other slightly in, and the plate's edge winds into the groove between the
+// ridges like a single thread turn.
 // Thin enough to bend by hand to the egg's curve.
 //
 // Sheet: 5052 aluminium 0.040 in (1.0 mm), or 304 stainless 0.036-0.040 in. Anything up to
@@ -14,10 +15,10 @@ corner_r = 6;
 hole_d   = 32.2;         // nozzle neck between the ridges is 31.75 mm; ridges are 34.93 mm across
 hole_x   = 0;            // hole centre from the plate's centre
 hole_y   = 0;
-slit_w   = 1.0;          // a laser can cut this in 1 mm sheet; the edges spread apart along the axis, not sideways
-slit_len = 10;           // how far the slit runs past the hole's edge; longer = easier to thread on
+slit_w   = 0.5;          // just a cut: the edges are bent apart along the axis, not opened sideways
+slit_len = 4;            // past the hole's edge: a little deeper than the 1.6 mm ridge
 slit_ang = 90;           // straight up from the hole
-relief_d = 2.5;          // round end stops the slit tearing further
+relief_d = 0;            // optional round end, e.g. 1.5, if the sheet starts to tear
 
 $fn = 128;
 
@@ -27,7 +28,7 @@ module face_plate2d() difference() {
         circle(d = hole_d);
         rotate(slit_ang) {
             translate([0, -slit_w/2]) square([hole_d/2 + slit_len, slit_w]);
-            translate([hole_d/2 + slit_len, 0]) circle(d = relief_d);
+            if (relief_d > 0) translate([hole_d/2 + slit_len, 0]) circle(d = relief_d);
         }
     }
 }
