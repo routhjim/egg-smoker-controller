@@ -5,8 +5,10 @@
 // ridges like a single thread turn.
 // Thin enough to bend by hand to the egg's curve.
 //
-// Sheet: 5052 aluminium 0.040 in (1.0 mm), or 304 stainless 0.036-0.040 in. Anything up to
-// about 1.5 mm still fits the 1.8 mm groove between the ridges, but bends less easily.
+// Sheet: 304 stainless, 0.8 mm (about 0.031 in). Stainless is nearly three times as stiff as
+// aluminium, so 0.8 mm bends about as easily as 1 mm aluminium would. The nozzle screws in until
+// its 45 degree shoulder meets the hole, so the slack between the sheet and the 1.8 mm groove
+// doesn't matter. Up to about 1.2 mm still works, but is hard to bend by hand.
 // Export the outline for the cutter:  openscad -o face_plate.dxf face_plate.scad
 
 w        = 3.5 * 25.4;   // 88.9 mm wide

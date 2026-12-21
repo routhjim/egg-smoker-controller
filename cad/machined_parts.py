@@ -1,4 +1,4 @@
-"""STEP files for the machine shop: the aluminium nozzle and the thin face plate.
+"""STEP files for the machine shop: the stainless steel nozzle and the thin face plate.
 
 Numbers mirror one_piece_funnel.scad (nozzle_metal, snap groove) and face_plate.scad: keep them in step.
     pip install cadquery
@@ -44,7 +44,7 @@ print(f"nozzle: length {z(zt):.2f} mm, OD {2*sleeve_ro} mm, thread OD {2*rmaj:.3
       f"from {z(barb_z-0.3):.2f} to {z(stub_t+fit_gap):.2f}, tip bore {2*rbm} mm")
 
 # ---- face plate
-w, h, corner_r, t = 3.5 * 25.4, 2.5 * 25.4, 6, 1.0
+w, h, corner_r, t = 3.5 * 25.4, 2.5 * 25.4, 6, 0.8   # 304 stainless
 hole_d, slit_w, slit_len = 32.2, 0.5, 4
 plate = (cq.Workplane("XY").rect(w, h).extrude(t).edges("|Z").fillet(corner_r)
          .faces(">Z").workplane().hole(hole_d)

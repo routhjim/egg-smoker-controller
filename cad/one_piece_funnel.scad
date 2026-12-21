@@ -3,7 +3,7 @@
 //   (case ears) -> 120 mm fan -> this part -> metal fan adapter on the grill
 //
 // Print flange down, no supports, in PETG. The separate nozzle is the part that touches the grill's hot
-// metal adapter: print it in polycarbonate (PC) if you can, or have it turned in aluminium. Not ABS or
+// metal adapter: have it turned in stainless steel (nozzle_metal), or print it in polycarbonate (PC). Not ABS or
 // ASA, which give off styrene fumes if they overheat. Every moving surface is a 45 degree slope or
 // a vertical wall with `gap` of air around it, so nothing that moves is printed in mid-air:
 //
@@ -14,7 +14,7 @@
 //  * Clicks: vertical ridges on the rotor ring and a springy finger in the flange.
 //  * Nozzle: a sleeve held on the stub by another V ridge, so it spins to screw into the metal
 //    adapter while the rest stays still. Two ways to make it (nozzle_mode):
-//      "snap" (default): a turned aluminium nozzle (nozzle_metal, machined_parts.py, nozzle_drawing.py).
+//      "snap" (default): a turned stainless steel nozzle (nozzle_metal, machined_parts.py, nozzle_drawing.py).
 //        Six slots down the stub make spring fingers whose barbs click into a groove inside the nozzle;
 //        the barbs ride round in it, so the nozzle still spins to screw into the face plate.
 //      "separate": its own print, so it can be a heat-resistant plastic, since it is the
@@ -300,7 +300,7 @@ module nozzle() {
     }
 }
 
-// The nozzle as a turned aluminium part, for a machining quote: the thread is drawn as a plain
+// The nozzle as a turned stainless steel part, for a machining quote: the thread is drawn as a plain
 // cylinder at its outside diameter, as machinists expect; the drawing calls it out as 1-3/8"-8 UN-2A.
 // No grip flutes (a knurl is optional).
 module nozzle_metal() {

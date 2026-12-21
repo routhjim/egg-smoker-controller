@@ -51,11 +51,11 @@ ax.text(0.2, 25.2, "0.6×45°", fontsize=8)
 ax.text(L - 3.5, 19.2, "1×45°", fontsize=8)
 
 notes = ("NOZZLE  —  turned part, 1 off\n"
-         "Material: 6061-T6 aluminium (alt. 303/304 stainless)\n"
+         "Material: 304 stainless steel (303 acceptable)\n"
          "Units: mm.  General tolerance ISO 2768-m\n"
          "Thread: 1-3/8\"-8 UN-2A external (8 TPI), right hand\n"
          "Bore entry 0.8×45° chamfer.  Break all sharp edges.\n"
-         "Finish: as machined, or clear anodize.  No knurl needed.\n"
+         "Finish: as machined / passivated.  No knurl needed.\n"
          "Section view, full revolve about the centre line.")
 ax.text(-8, -44, notes, fontsize=9, family="monospace", va="top",
         bbox=dict(boxstyle="square", fc="white", ec="k"))
