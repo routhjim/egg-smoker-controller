@@ -8,10 +8,11 @@
 //  * The display lies in the top face, looking up. It is pushed up into the top from inside the
 //    box until two spring tabs click under its board; its wires stay inside, to the Qwiic socket.
 //  * The fan's lead comes in through a hole in the front face, hidden in the gap.
-//  * 12 V and USB come out of one side, the probe wires out of the other.
+//  * 12 V and USB come out of one side, the probe wires out of the other, through a clamp on the
+//    cover (probe_block + probe_bar, three M3 x 12 screws) so a tug never reaches the terminals.
 //
 // UNTESTED DRAFT: nothing here has been printed.
-//   part = shell (print front face down) | cover (print outer face down) | spacer (x4, upright)
+//   part = shell (print front face down) | cover (print outer face down) | probe_bar | spacer (x4, upright)
 //        | assembly | box_demo | check (must come out empty)
 
 use <egg_controller.scad>        // pcb_mock(), og_mock(): the board and display as drawn for the old case
@@ -187,6 +188,48 @@ module cover() {
         cylinder(d = 7, h = fc_lift + eps);
         translate([0, 0, 1]) cylinder(d = pilot_d, h = fc_lift + 1);
     }
+    probe_block();
+}
+
+// ---------------------------------------------------------------- probe cable clamp
+// A block on the cover between the screw terminals and the probe-side wall, and a bar screwed down
+// on it with three M3 x 12 screws: it pinches both probe leads, so a tug on a probe pulls on the
+// cover, not on the terminals or the thin wire ends. Ribs in the grooves grip anything from the
+// flat glass-braid thermocouple pair (~1.5 mm) to a round 4 mm probe lead.
+pc_y   = [29.2, 45.2];                         // the two leads, centred on the terminals' wire holes
+pc_x   = [82.0, 87.6];                         // along the leads: clear of the terminals and the wall
+pc_ys  = [22.8, 51.6];
+pc_top = cov + fc_lift + fc_thk + 3.3;         // block's top face, just under the leads' centre line
+pc_scr = [25.0, 37.2, 49.4];
+pc_bar = 3.5;
+module pc_grooves(z0, dir) for (y = pc_y) {
+    translate([pc_x[0] - 1, y, z0 + dir*1.0]) rotate([0, 90, 0]) cylinder(r = 2.2, h = pc_x[1] - pc_x[0] + 2, $fn = 32);
+}
+module pc_ribs(z0, dir) for (y = pc_y, x = [pc_x[0] + 1.4, pc_x[1] - 1.4])       // two ribs across each groove
+    intersection() {
+        translate([x - 0.4, y - 2.3, z0 - 3]) cube([0.8, 4.6, 6]);
+        translate([pc_x[0], y, z0 + dir*1.0]) rotate([0, 90, 0]) cylinder(r = 2.21, h = pc_x[1] - pc_x[0], $fn = 32);
+        translate([0, 0, dir > 0 ? z0 - 3 : z0 - 0.4 - 3]) cube([200, 200, 3.4 + 0.01]);
+    }
+module probe_block() {
+    difference() {
+        translate([pc_x[0], pc_ys[0], cov - eps]) cube([pc_x[1] - pc_x[0], pc_ys[1] - pc_ys[0], pc_top - cov + eps]);
+        pc_grooves(pc_top, 1);
+        for (y = pc_scr) translate([(pc_x[0] + pc_x[1])/2, y, pc_top - 8]) cylinder(d = pilot_d, h = 9);
+    }
+    // ribs standing up in the block's grooves, 0.4 short of its top
+    intersection() { pc_ribs(pc_top, 1); translate([0, 0, -50]) cube([200, 200, 50 + pc_top - 0.4]); }
+}
+// the bar, drawn where it sits on 3.5 mm leads (1.1 mm above the block); print it grooves up
+pc_lift = 1.1;
+module probe_bar() {
+    z0 = pc_top + pc_lift;
+    difference() {
+        translate([pc_x[0], pc_ys[0], z0]) cube([pc_x[1] - pc_x[0], pc_ys[1] - pc_ys[0], pc_bar]);
+        pc_grooves(z0, -1);
+        for (y = pc_scr) translate([(pc_x[0] + pc_x[1])/2, y, z0 - 1]) cylinder(d = 3.4, h = pc_bar + 2);
+    }
+    intersection() { pc_ribs(z0, -1); translate([0, 0, z0 + 0.4]) cube([200, 200, 50]); }
 }
 
 module spacer() difference() { cylinder(d = 9, h = gap); translate([0, 0, -1]) cylinder(d = bolt_d, h = gap + 2, $fn = 32); }
@@ -219,6 +262,8 @@ else if (part == "cover") cover();
 else if (part == "cover_art") linear_extrude(art_depth) cover_art2d();     // second colour: load with cover.stl as one object
 else if (part == "cover_back") rotate([0, 180, 0]) { color("dimgray") cover(); color("orangered") cover_art(); }   // picture: seen from behind
 else if (part == "spacer") spacer();
+else if (part == "probe_bar") translate([0, 0, pc_top + pc_lift + pc_bar]) rotate([180, 0, 0]) translate([-pc_x[0], -pc_ys[0], 0]) probe_bar();   // grooves up
+else if (part == "probe_clamp_view") { color("dimgray") cover(); board_mock(); color("orange") probe_bar(); }
 else if (part == "box_demo") box_demo();
 else if (part == "box_open") box_demo(true);
 else if (part == "assembly") {
@@ -249,4 +294,6 @@ else if (part == "check") {      // must be empty: board, plugs, display and its
     intersection() { union() { shell(); cover(); } board_mock(); }
     intersection() { union() { shell(); cover(); } display_mock(); }
     intersection() { union() { shell(); cover(); board_mock(); } cable_mock(); }
+    intersection() { shell(); probe_bar(); }
+    intersection() { union() { probe_bar(); cover(); } cable_mock(); }
 }
