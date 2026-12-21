@@ -14,7 +14,14 @@
 //  * Clicks: vertical ridges on the rotor ring and a springy finger in the flange.
 //  * Nozzle: a sleeve held on the stub by another V ridge, so it spins to screw into the metal
 //    adapter while the rest stays still. Two ways to make it (nozzle_mode):
-//      "snap" (default): a turned stainless steel nozzle (nozzle_metal, machined_parts.py, nozzle_drawing.py).
+//      "nipple" (default): no printed or machined nozzle. A shop-bought 1" NPT stainless close
+//        nipple (1-1/2 in long) screws into the face plate and slides into a socket on the stub,
+//        at whatever angle puts the box upright. nipple_lock picks how it is held:
+//          "screws" (default): two M3 x 8 screws through a collar on the socket, 120 degrees apart,
+//            cut their own thread in the plastic and bite into the nipple's thread.
+//          "clamp": the socket is slotted into fingers with small ridges that match the thread,
+//            and a worm-drive hose clamp squeezes them onto it.
+//      "snap": a turned stainless steel nozzle (nozzle_metal, machined_parts.py, nozzle_drawing.py).
 //        Six slots down the stub make spring fingers whose barbs click into a groove inside the nozzle;
 //        the barbs ride round in it, so the nozzle still spins to screw into the face plate.
 //      "separate": its own print, so it can be a heat-resistant plastic, since it is the
@@ -32,7 +39,7 @@ use <egg_controller.scad>   // nozzle_ridge(): the same thread as the tested noz
 use <flames.scad>           // tongue(): the flames on the cone
 
 part = "section";
-nozzle_mode = "snap";       // snap | separate | in_place
+nozzle_mode = "nipple";     // nipple | snap | separate | in_place
 slim_flange = true;         // round flange with four bolt ears, instead of a full square: less plastic
 th   = -22.5;   // damper angle: -travel/2 = wide open (as printed), +travel/2 = shut
 
@@ -112,6 +119,26 @@ barb_flat  = 1.0;
 groove_clr = 0.25;  // air round the barbs in the nozzle's groove, so it spins freely
 metal_bore = 28;    // the machined nozzle's bore: a little more open than the printed one's 26.6 mm
 
+/* [Nipple: 1" NPT stainless close nipple, held in a clamped socket on the stub] */
+np_od      = 33.4;    // 1" NPT pipe: 1.315 in outside
+np_id      = 26.6;    // schedule 40 bore (about 26.6 mm)
+np_root_r  = 15.8;    // thread root radius, for the clash check
+np_len     = 38.1;    // close nipple, 1-1/2 in
+np_pitch   = 25.4/11.5;
+sock_od    = 39;      // socket round the nipple's end
+sock_id    = 34.0;    // nipple's 33.4 plus play
+nipple_lock = "screws";   // screws | clamp
+lock_z     = 99;      // screws: height of the two screws (the nipple fills 90 to 106)
+lock_r     = 24;      // screws: the collar's outside radius, so each screw has 4.5 mm of plastic to grip
+lock_pilot = 2.6;     // an M3 screw cuts its own thread in this
+sock_seat  = 90;      // the nipple's end rests on a 45 degree ledge here: 16 mm goes in
+sock_slots = 6;
+sock_slot  = 1.6;
+sock_slot_len = 13;   // fingers: the hose clamp squeezes these onto the thread
+grip_h     = 0.65;    // ridges inside the fingers, a short way into the thread's 1.8 mm groove
+clamp_z    = [95, 105];   // recess for the clamp's band (fits bands up to 10 mm wide)
+clamp_dp   = 0.5;
+
 /* [Nozzle] */
 sleeve_z  = 87.5;   // bottom of the nozzle's sleeve
 sleeve_ro = 23.4;
@@ -168,6 +195,40 @@ module snap_slots() for (i = [0 : snap_n - 1]) rotate(i*360/snap_n + 180/snap_n)
 }
 // the nozzle's internal groove the barbs sit in; its lower edge is the lip they snap over
 module snap_groove2d() translate([stub_od/2, barb_z - 0.3]) square([barb_h + groove_clr, stub_z + stub_len + fit_gap - barb_z + 0.3]);
+
+module socket2d() {
+    translate([sock_id/2, stub_z - eps]) difference() {
+        square([(sock_od - sock_id)/2, stub_len + eps]);
+        if (nipple_lock == "clamp") translate([(sock_od - sock_id)/2 - clamp_dp, clamp_z[0] - stub_z]) square([clamp_dp + 1, clamp_z[1] - clamp_z[0]]);
+    }
+    // screws: a collar for them to grip, 45 degrees underneath so it prints
+    if (nipple_lock == "screws") let(h = lock_r - sock_od/2 + 0.1)
+        polygon([[sock_od/2 - 0.1, lock_z - 4 - h], [lock_r, lock_z - 4], [lock_r, lock_z + 4], [sock_od/2 - 0.1, lock_z + 4]]);
+    // the ledge the nipple's end sits on; 45 degrees underneath, so it prints
+    polygon([[np_id/2 + 0.6, sock_seat], [sock_id/2 + 0.1, sock_seat], [sock_id/2 + 0.1, sock_seat - (sock_id/2 + 0.1 - np_id/2 - 0.6)]]);
+}
+module socket_slots() for (i = [0 : sock_slots - 1]) rotate(i*360/sock_slots + 180/sock_slots) {
+    translate([sock_id/2 - 1, -sock_slot/2, stub_z + stub_len - sock_slot_len]) cube([(sock_od - sock_id)/2 + 2, sock_slot, sock_slot_len + 1]);
+    translate([sock_id/2 - 1, 0, stub_z + stub_len - sock_slot_len]) rotate([0, 90, 0]) cylinder(d = sock_slot, h = (sock_od - sock_id)/2 + 2, $fn = 16);
+}
+// a right-hand helical ridge inside the fingers, on the nipple's 11.5 per inch pitch
+module socket_grip() {
+    z0 = stub_z + stub_len - sock_slot_len + 0.5;
+    L  = stub_z + stub_len - 0.5 - z0;
+    // At each height the section is a ring whose inner edge comes in by the ridge's depth over half a
+    // turn: twisting it one turn per pitch sweeps a ridge with a 1.1 mm wide base along the helix.
+    w = np_pitch/2;
+    function d(t) = let(f = (t/360)*np_pitch, a = abs(f > np_pitch/2 ? f - np_pitch : f)) a < w/2 ? grip_h*(1 - a/(w/2)) : 0;
+    translate([0, 0, z0]) linear_extrude(L, twist = -360*L/np_pitch, slices = ceil(48*L/np_pitch), convexity = 4)
+        polygon(concat([for (t = [0 : 3 : 357]) let(r = sock_id/2 - d(t)) [r*cos(t), r*sin(t)]],
+                       [for (t = [357 : -3 : 0]) let(r = sock_id/2 + 0.2) [r*cos(t), r*sin(t)]]));
+}
+module lock_holes() for (a = [90 - 60, 90 + 60]) rotate(a) translate([sock_id/2 - 1, 0, lock_z]) rotate([0, 90, 0])
+    linear_extrude(lock_r - sock_id/2 + 2) rotate(180) hull() {          // teardrop, point up, so it prints
+        circle(d = lock_pilot, $fn = 20);
+        translate([lock_pilot/2*sqrt(2), 0]) square(0.01, center = true);
+    }
+module nipple_mock() translate([0, 0, sock_seat]) difference() { cylinder(r = np_root_r, h = np_len); translate([0, 0, -1]) cylinder(d = np_id, h = np_len + 2); }
 
 module stub2d() {
     translate([stub_id/2, stub_z - eps]) square([(stub_od - stub_id)/2, stub_len + eps]);
@@ -244,7 +305,9 @@ module fixed_body() {
             }
             // funnel wall: the stub's 2.2 mm (measured across) all the way down to the hub
             rotate_extrude() polygon([[hub_r - (stub_od - stub_id)/2, hub_h - eps], [hub_r, hub_h - eps], [stub_od/2, stub_z], [stub_id/2, stub_z]]);
-            rotate_extrude() if (nozzle_mode == "separate") stub_plain2d(); else if (nozzle_mode == "snap") stub_snap2d(); else stub2d();
+            rotate_extrude() if (nozzle_mode == "separate") stub_plain2d(); else if (nozzle_mode == "snap") stub_snap2d();
+                             else if (nozzle_mode == "nipple") socket2d(); else stub2d();
+            if (nozzle_mode == "nipple" && nipple_lock == "clamp") socket_grip();
         }
         rotate_extrude() cavity2d();
         // room for the click ridges to pass, only where they travel
@@ -256,6 +319,8 @@ module fixed_body() {
         rotate(finger_a) translate([band - 1, -finger_w/2 - 0.8, 1]) cube([3.2, finger_w + 1.6, click_z[1] + 0.5 - 1]);
         damper_scale();
         if (nozzle_mode == "snap") snap_slots();
+        if (nozzle_mode == "nipple" && nipple_lock == "clamp") socket_slots();
+        if (nozzle_mode == "nipple" && nipple_lock == "screws") lock_holes();
         if (nozzle_mode == "separate") rotate_extrude()     // the pins' groove
             polygon([[stub_od/2 + 0.1, groove_z - groove_dp - 0.1], [stub_od/2 - groove_dp, groove_z], [stub_od/2 + 0.1, groove_z + groove_dp + 0.1]]);
         // bolt holes
@@ -379,7 +444,8 @@ else if (part == "flames") funnel_flames();          // second colour: load with
 else if (part == "one_piece_plain") { fixed_body(); rotate(th) rotor(); in_place_nozzle(); }   // without the flames
 else if (part == "clash") {   // anything here means two parts that should move freely overlap
     intersection() { fixed_body(); rotate(th) rotor(); }
-    intersection() { fixed_body(); nozzle(); }
+    if (nozzle_mode == "nipple") intersection() { fixed_body(); nipple_mock(); }
+    else intersection() { fixed_body(); nozzle(); }
     if (nozzle_mode == "snap") intersection() { fixed_body(); nozzle_metal(); }
     if (nozzle_mode == "separate") { intersection() { fixed_body(); pins(); } intersection() { nozzle(); pins(); } }
 }
@@ -387,7 +453,7 @@ else if (part == "section") difference() {
     union() {
         color("silver") fixed_body();
         color("orange") rotate(th) rotor();
-        color("teal") nozzle();
+        if (nozzle_mode == "nipple") color("lightsteelblue") nipple_mock(); else color("teal") nozzle();
         if (nozzle_mode == "separate") color("gold") pins();
         if (nozzle_mode == "in_place") color("red") seat();
     }
