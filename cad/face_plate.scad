@@ -9,7 +9,8 @@
 // but the egg's curve is gentle and the slit's edges only move about 1 mm; the round hole at the
 // slit's end keeps a crack from starting there. Not 7075: harder still, and less willing to bend.
 // It fits the thread's groove (about 1.1 mm wide at the pitch line) and wedges in as the taper
-// grows. 304 stainless at 0.8 mm also works, with hole_d = 31.0.
+// grows. 304 stainless at 0.030 in (0.76 mm) also works, with hole_d = 31.0: face_plate_stainless_030.dxf
+//   openscad -D hole_d=31.0 -o face_plate_stainless_030.dxf face_plate.scad
 // Export the outline for the cutter:  openscad -o face_plate.dxf face_plate.scad
 
 w        = 3.5 * 25.4;   // 88.9 mm wide
