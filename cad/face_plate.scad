@@ -5,7 +5,9 @@
 // groove like a single thread turn. NPT tapers, so it tightens up after about 10-14 mm.
 // Thin enough to bend by hand to the egg's curve.
 //
-// Sheet: 5052 aluminium, 1.0 mm (0.040 in): bends by hand without cracking (not 6061, which cracks).
+// Sheet: aluminium, 1.0 mm (0.040 in): 6061 (what JLC offers) or 5052. 6061-T6 cracks on tight bends,
+// but the egg's curve is gentle and the slit's edges only move about 1 mm; the round hole at the
+// slit's end keeps a crack from starting there. Not 7075: harder still, and less willing to bend.
 // It fits the thread's groove (about 1.1 mm wide at the pitch line) and wedges in as the taper
 // grows. 304 stainless at 0.8 mm also works, with hole_d = 31.0.
 // Export the outline for the cutter:  openscad -o face_plate.dxf face_plate.scad
@@ -19,7 +21,7 @@ hole_y   = 0;
 slit_w   = 0.5;          // just a cut: the edges are bent apart along the axis, not opened sideways
 slit_len = 4;            // past the hole's edge: a little deeper than the 1.8 mm thread
 slit_ang = 90;           // straight up from the hole
-relief_d = 0;            // optional round end, e.g. 1.5, if the sheet starts to tear
+relief_d = 1.5;          // round end to the slit, so bending its edges can't start a crack
 
 $fn = 128;
 
