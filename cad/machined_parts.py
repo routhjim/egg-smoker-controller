@@ -45,8 +45,8 @@ print(f"nozzle: length {z(zt):.2f} mm, OD {2*sleeve_ro} mm, thread OD {2*rmaj:.3
       f"from {z(barb_z-0.3):.2f} to {z(stub_t+fit_gap):.2f}, tip bore {2*rbm} mm")
 
 # ---- face plate
-w, h, corner_r, t = 3.5 * 25.4, 2.5 * 25.4, 6, 0.8   # 304 stainless
-hole_d, slit_w, slit_len = 31.0, 0.5, 4
+w, h, corner_r, t = 3.5 * 25.4, 2.5 * 25.4, 6, 1.0   # 5052 aluminium
+hole_d, slit_w, slit_len = 31.2, 0.5, 4
 plate = (cq.Workplane("XY").rect(w, h).extrude(t).edges("|Z").fillet(corner_r)
          .faces(">Z").workplane().hole(hole_d)
          .faces(">Z").workplane().center(0, hole_d / 2 + slit_len / 2 - 0.5).rect(slit_w, slit_len + 1).cutThruAll())

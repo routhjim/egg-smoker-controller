@@ -5,16 +5,15 @@
 // groove like a single thread turn. NPT tapers, so it tightens up after about 10-14 mm.
 // Thin enough to bend by hand to the egg's curve.
 //
-// Sheet: 304 stainless, 0.8 mm (about 0.031 in). Stainless is nearly three times as stiff as
-// aluminium, so 0.8 mm bends about as easily as 1 mm aluminium would. The nozzle screws in until
-// the taper of the thread wedges the sheet in its groove (about 1.1 mm wide at the pitch line).
-// Thicker sheet won't fit the groove.
+// Sheet: 5052 aluminium, 1.0 mm (0.040 in): bends by hand without cracking (not 6061, which cracks).
+// It fits the thread's groove (about 1.1 mm wide at the pitch line) and wedges in as the taper
+// grows. 304 stainless at 0.8 mm also works, with hole_d = 31.0.
 // Export the outline for the cutter:  openscad -o face_plate.dxf face_plate.scad
 
 w        = 3.5 * 25.4;   // 88.9 mm wide
 h        = 2.5 * 25.4;   // 63.5 mm tall
 corner_r = 6;
-hole_d   = 31.0;         // 1" NPT: 30.8 mm pitch diameter at the pipe's end, 33.4 mm across the crests
+hole_d   = 31.2;         // 1" NPT: 30.8 mm pitch diameter at the pipe's end, 33.4 mm across the crests
 hole_x   = 0;            // hole centre from the plate's centre
 hole_y   = 0;
 slit_w   = 0.5;          // just a cut: the edges are bent apart along the axis, not opened sideways
