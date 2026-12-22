@@ -100,10 +100,18 @@ input[type=range]{padding:0}
       <label>Fan maximum %<input id="fmax" type="number" step="1"></label>
       <label>Lid-open drop %<input id="lidPct" type="number" step="1"></label>
       <label>Lid-open hold, s<input id="lidSec" type="number" step="10"></label>
+      <label>Ease fan off ahead of target, min<input id="brakeMin" type="number" step="0.5" min="0"></label>
+      <label>Fire warning after hard fan, min<input id="fireMin" type="number" step="1" min="1"></label>
+      <label>"Fire dying" once down, °F<input id="fireDrop" type="number" step="1" min="1"></label>
+      <label>Stop fan if pit reads below, °F<input id="coldF" type="number" step="5" min="0"></label>
+      <label>…after hard fan for, min<input id="coldMin" type="number" step="1" min="1"></label>
       <label>Units<select id="unitC"><option value="0">°F</option><option value="1">°C</option></select></label>
     </div>
     <div class="row"><button id="save" class="on">Save settings</button></div>
     <p class="note">The damper is set by hand: leave it open just far enough that the pit settles a little below your target with the fan off. The fan makes up the rest. Fan minimum is the lowest setting at which your fan turns steadily; less than that is given as short bursts.</p>
+    <p class="note"><b>Ease fan off ahead of target:</b> while the pit climbs, the fan starts backing off once the pit would reach the target this many minutes from now at its current rate, so a fast climb eases off further out. Raise it if the pit still overshoots, lower it if it creeps up too slowly at the end; 0 turns it off.
+    <b>Fire warning:</b> after this long at hard fan without the pit rising, the page warns "fire weak" (holding level) or "fire dying" (fallen the set amount). The fan keeps running either way.
+    <b>Stop fan if pit reads below:</b> the only case that stops the fan: a pit that still reads this cold after the set time at hard fan is a fire that is out or a probe that has fallen out of the grill. It restarts by itself once the reading rises 10 °F. 0 means never stop.</p>
   </details>
 </div>
 
@@ -124,7 +132,7 @@ const $=id=>document.getElementById(id);
 let S=null,H=null,unitC=false,filled=false;
 const toU=f=>unitC?(f-32)*5/9:f, unit=()=>unitC?'°C':'°F';
 const fmtT=f=>f==null?'--':Math.round(toU(f));
-const FIELDS=['kp','ki','kd','fmin','fmax','lidPct','lidSec'];
+const FIELDS=['kp','ki','kd','fmin','fmax','lidPct','lidSec','brakeMin','fireMin','fireDrop','coldF','coldMin'];
 
 async function api(path,body){
   const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)}:{});
@@ -155,9 +163,9 @@ function render(s){
   if(document.activeElement!==$('man')){$('man').value=s.manual;$('manV').textContent=Math.round(s.manual)}
   for(const [k2,v] of [['Fan',s.fan]]){$('m'+k2).textContent=Math.round(v);$('b'+k2).style.width=Math.min(100,v)+'%'}
   $('rpm').textContent=s.rpm?'· '+s.rpm+' rpm':'';
-  const msg=s.cold?'The pit reads cold and ten minutes of full fan did not warm it, so the fan was stopped. Check that the probe is in the grill and the fire is lit. It starts again by itself once the pit warms.':
-    s.mode==1&&s.fire==2?'The pit is still falling after ten minutes of full fan: the fire may be going out. The fan keeps running. Check the coals.':
-    s.mode==1&&s.fire==1?'Ten minutes of full fan and the pit is only holding level. The fan keeps running. Open the damper lever a click or two, or add fuel.':
+  const msg=s.cold?'The pit reads cold and '+s.coldMin+' minutes of full fan did not warm it, so the fan was stopped. Check that the probe is in the grill and the fire is lit. It starts again by itself once the pit warms.':
+    s.mode==1&&s.fire==2?'The pit is still falling after '+s.fireMin+' minutes of full fan: the fire may be going out. The fan keeps running. Check the coals.':
+    s.mode==1&&s.fire==1?s.fireMin+' minutes of full fan and the pit is only holding level. The fan keeps running. Open the damper lever a click or two, or add fuel.':
     !s.reader?'The thermocouple reader is not answering. Check the small cable between the two boards.':
     s.fanAlarm==1?'The fan is not turning. Check its plug.':
     s.fanAlarm==2?'The fan keeps turning when it is told to stop. Close the damper lever a few clicks to make up for it.':

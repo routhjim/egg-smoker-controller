@@ -22,6 +22,12 @@ struct EggConfig {
   float lidDropPct = 6.0f;    // pit falls this % below setpoint after having reached it
   float lidHoldS   = 240.0f;  // hold the air shut this long, or until the pit recovers
   float manualPct  = 0.0f;    // output used in MODE_MANUAL
+  // Approach brake, fire watch and cold-pit stop (see EggControl for what they do).
+  float brakeS     = 300.0f;  // ease the fan once the pit would reach the target this soon; 0 = never
+  float fireWatchS = 600.0f;  // hard fan this long without a rise: warn "fire weak" / "fire dying"
+  float fireDropF  = 15.0f;   // fallen this far since the hard fan began: "dying" rather than "weak"
+  float coldF      = 140.0f;  // stop the fan if the pit reads under this after coldS of hard fan; 0 = never
+  float coldS      = 600.0f;
 };
 
 struct EggOutputs {
@@ -48,22 +54,17 @@ class EggControl {
   // the target within brakeS seconds at its current rate, in proportion to how close that is.
   // A fast climb therefore starts easing far out (4 degF a minute: 20 degF early), a slow creep
   // close in, so it neither coasts past the target nor stalls short of it. 0 = off.
-  float     brakeS     = 300.0f;
   // Fire watch. A stretch of hard fan (80 %+) is judged by which way the pit goes, never by a
   // clock alone: rising by fireRiseF restarts the stretch (the embers are answering). After
   // fireWatchS without that, the pit is either holding level (FIRE_WEAK: open the vent or add
   // fuel) or still falling, fireDropF or more below where the stretch began (FIRE_DYING: blowing
   // on embers that are going out). Both are warnings only: the fan keeps working, because
   // stopping it is what would let a struggling fire die.
-  float     fireWatchS = 600.0f;
   float     fireRiseF  = 5.0f;
-  float     fireDropF  = 15.0f;
   // The one case that stops the fan: the pit READS cold (under coldF) and coldS of hard fan
   // has not raised it fireRiseF. That is a fire that is out, or a probe lying outside the grill
   // while the real fire is fanned without limit. It resumes on its own when the reading rises
-  // coldResumeF (relit, or the probe put back). 0 = never stop.
-  float     coldF       = 140.0f;
-  float     coldS       = 600.0f;
+  // coldResumeF (relit, or the probe put back). The timings themselves are in EggConfig.
   float     coldResumeF = 10.0f;
 
   void reset() {
@@ -173,14 +174,14 @@ class EggControl {
 
     // --- approach brake ---
     // A kamado keeps climbing for minutes after the fan stops, so the fan has to back off while
-    // the pit is still well short. toGo is how far the pit will climb in brakeS at today's rate;
+    // the pit is still well short. toGo is how far the pit will climb in cfg.brakeS at today's rate;
     // once the remaining gap is less than that, the fan gets gap/toGo of what the PID asks for.
     float u = unsat;
     const float u0 = clampf(unsat, 0, 100);
     bool braking = false;
     const float gap = sp - tempF;
-    if (brakeS > 0 && gap > 0 && dFilt_ > 0.004f) {      // climbing faster than 0.25 degF a minute
-      const float toGo = dFilt_ * brakeS;
+    if (cfg.brakeS > 0 && gap > 0 && dFilt_ > 0.004f) {      // climbing faster than 0.25 degF a minute
+      const float toGo = dFilt_ * cfg.brakeS;
       if (gap < toGo) { u *= gap / toGo; braking = true; }
     }
 
@@ -196,9 +197,9 @@ class EggControl {
     if (o.outputPct >= 80) {
       if (!watchOn_ || tempF >= watchRefF_ + fireRiseF) { watchOn_ = true; watchRefF_ = tempF; watchT_ = 0; fire_ = FIRE_OK; }
       watchT_ += dt;
-      if (watchT_ >= fireWatchS)
-        fire_ = (tempF <= watchRefF_ - fireDropF && rateSlow_ < -0.005f) ? FIRE_DYING : FIRE_WEAK;
-      if (coldS > 0 && tempF < coldF && watchT_ >= coldS) {
+      if (watchT_ >= cfg.fireWatchS)
+        fire_ = (tempF <= watchRefF_ - cfg.fireDropF && rateSlow_ < -0.005f) ? FIRE_DYING : FIRE_WEAK;
+      if (cfg.coldF > 0 && tempF < cfg.coldF && watchT_ >= cfg.coldS) {
         cold_ = true; coldRefF_ = tempF; o = mapOutput(0); o.cold = true;
       }
     } else if (o.outputPct < 50) {
