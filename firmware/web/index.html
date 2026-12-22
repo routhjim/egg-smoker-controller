@@ -137,10 +137,12 @@ function render(s){
   $('food').textContent=fmtT(s.food)+unit();
   const c=$('chip');let t,k;
   if(s.over){t='Over temperature: fan stopped';k='bad'}
-  else if(s.stall){t='No response: fan stopped';k='bad'}
+  else if(s.cold){t='Pit cold: fan stopped';k='bad'}
   else if(s.fault&&s.mode==1){t=(s.reader?'Probe fault':'No thermocouple reader')+': fan stopped';k='bad'}
   else if(s.lid){t='Lid open: paused '+Math.round(s.lidLeft)+' s';k='warn'}
-  else if(s.mode==1){t='Auto';k='ok'}
+  else if(s.mode==1&&s.fire==2){t='Auto: fire dying?';k='bad'}
+  else if(s.mode==1&&s.fire==1){t='Auto: fire weak';k='warn'}
+  else if(s.mode==1){t=s.brake?'Auto: easing off':'Auto';k='ok'}
   else if(s.mode==2){t='Manual';k='warn'}
   else{t='Off';k='idle'}
   c.textContent=t;c.className='chip '+k;
@@ -149,11 +151,13 @@ function render(s){
   if(document.activeElement!==$('man')){$('man').value=s.manual;$('manV').textContent=Math.round(s.manual)}
   for(const [k2,v] of [['Fan',s.fan]]){$('m'+k2).textContent=Math.round(v);$('b'+k2).style.width=Math.min(100,v)+'%'}
   $('rpm').textContent=s.rpm?'· '+s.rpm+' rpm':'';
-  const msg=s.stall?'Ten minutes of full fan did not raise the pit, so the fan was stopped. Check that the probe is in the grill and the fire is lit, then switch to Off and back to Auto.':
+  const msg=s.cold?'The pit reads cold and ten minutes of full fan did not warm it, so the fan was stopped. Check that the probe is in the grill and the fire is lit. It starts again by itself once the pit warms.':
+    s.mode==1&&s.fire==2?'The pit is still falling after ten minutes of full fan: the fire may be going out. The fan keeps running. Check the coals.':
+    s.mode==1&&s.fire==1?'Ten minutes of full fan and the pit is only holding level. The fan keeps running. Open the damper lever a click or two, or add fuel.':
     !s.reader?'The thermocouple reader is not answering. Check the small cable between the two boards.':
     s.fanAlarm==1?'The fan is not turning. Check its plug.':
     s.fanAlarm==2?'The fan keeps turning when it is told to stop. Close the damper lever a few clicks to make up for it.':
-    s.advice==1?'Running hot with the fan off. Close the damper lever a click or two.':
+    s.advice==1?'The fan is off and the pit is still heading past the target on natural draft. Close the damper lever a click or two.':
     s.advice==2?'The fan is working hard and the pit is still below target. Open the damper lever a click or two, or check the fuel.':'';
   const a=$('advice');a.style.display=msg?'block':'none';a.textContent=msg;
   if(!filled){FIELDS.forEach(f=>$(f).value=s[f]);$('unitC').value=s.unitC?1:0;$('ssid').value=s.ssid||'';filled=true}

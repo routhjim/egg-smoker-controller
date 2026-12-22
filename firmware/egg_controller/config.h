@@ -68,11 +68,9 @@ static const int8_t PIN_FAN_TACH[FAN_PORTS] = {6};
 #define SETPOINT_MAX_F   450.0f  // printed parts at the vent: keep this a low-and-slow tool
 #define PIT_ALARM_F      550.0f  // above this the fan is stopped regardless of mode
 #define PROBE_FAULT_S    5       // seconds without a reading before the fan is stopped
-// Auto only: stop the fan if this many seconds of near-full fan have not raised the pit by
-// STALL_RISE_F. That is what a probe lying outside the grill looks like, or a fire that is out.
-// 0 turns the check off.
-#define STALL_S          600
-#define STALL_RISE_F     5.0f
+// A struggling fire never stops the fan: see the fire watch in control.h (EggControl). The fan
+// is stopped only if the pit READS under 140 F after 10 minutes of hard fan, which is a probe
+// outside the grill or a fire that is out, and it restarts by itself once the reading rises.
 
 // ---- network ----
 #define HOSTNAME         "egg"           // http://egg.local once it is on your WiFi

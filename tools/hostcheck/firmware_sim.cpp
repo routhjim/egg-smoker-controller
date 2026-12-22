@@ -223,13 +223,13 @@ int main(int argc, char **argv) {
   const double damper0 = sim::damper;
   server.request("/api/set", first);
   double peak = 0; bool sawStall = false;
-  run(3597, [&] { peak = std::max(peak, sim::pit); if (out.stalled) sawStall = true; });
+  run(3597, [&] { peak = std::max(peak, sim::pit); if (out.cold || out.fire) sawStall = true; });
   printf("    peak %.1f F, pit %.1f F, output %.1f %%, fan PWM averaging %.0f %%, damper %.0f %%\n", peak, sim::pit,
          out.outputPct, sim::pwmAvg * 100, sim::damper * 100);
   check(peak < 225 + 25, "ramp-up overshoot under 25 F");
   check(fabs(sim::pit - 225) < 3, "holds 225 F within 3 F after an hour");
   check(out.outputPct > 2 && out.outputPct < 60, "holding with the fan part-time");
-  check(!sawStall, "a normal warm-up does not trip the stall guard");
+  check(!sawStall, "a normal warm-up raises no fire warning and never stops the fan");
   double lo = 1e9, hi = -1e9;
   run(600, [&] { lo = std::min(lo, sim::pit); hi = std::max(hi, sim::pit); });
   printf("    next 10 min: pit %.1f..%.1f F\n", lo, hi);
@@ -261,32 +261,55 @@ int main(int argc, char **argv) {
   check(!out.lidOpen, "lid mode cleared");
   check(fabs(sim::pit - 225) < 4, "back at 225 F within 4 F");
 
-  printf("Target raised to 275 F\n");
+  printf("Target raised to 275 F (a 50 F climb)\n");
   server.request("/api/set", {{"sp", "275"}});
   peak = 0; sawLid = false;
-  run(3000, [&] { peak = std::max(peak, sim::pit); if (out.lidOpen) sawLid = true; });
-  printf("    peak %.1f F, pit %.1f F, output %.1f %%\n", peak, sim::pit, out.outputPct);
+  double brakeAt = -1, brakeRate = 0, maxOut = 0;
+  run(3000, [&] {
+    peak = std::max(peak, sim::pit); if (out.lidOpen) sawLid = true;
+    maxOut = std::max(maxOut, (double)out.outputPct);
+    if (out.braking && out.brake < 0.95f && brakeAt < 0) { brakeAt = pitF; brakeRate = ctl.rateFPerMin(); }
+  });
+  printf("    fan peaked at %.0f %%; fan began easing at %.1f F (%.1f F short, climbing %.1f F/min); peak %.1f F, pit %.1f F, output %.1f %%\n",
+         maxOut, brakeAt, 275 - brakeAt, brakeRate, peak, sim::pit, out.outputPct);
   check(!sawLid, "raising the target is not mistaken for an open lid");
-  check(peak < 275 + 20 && fabs(sim::pit - 275) < 3, "settles at 275 F");
+  check(brakeAt > 0 && 275 - brakeAt >= 10, "the fan starts easing off well before the target");
+  check(peak < 275 + 5 && fabs(sim::pit - 275) < 3, "lands on 275 F without overshooting");
 
   printf("Damper left too far open, then nearly shut\n");
   sim::damper = 0.45;
-  bool sawClose = false;
-  run(1800, [&] { if (ctl.damperAdvice() == 1) sawClose = true; });
+  bool sawClose = false; double sawCloseEarly = 0;
+  run(1800, [&] { if (ctl.damperAdvice() == 1 && !sawClose) { sawClose = true; sawCloseEarly = pitF; } });
+  printf("    close-the-damper advice first shown at %.1f F\n", sawCloseEarly);
   printf("    damper 45 %%: pit %.1f F, output %.1f %%\n", sim::pit, out.outputPct);
   check(sawClose, "advises closing the damper when natural draft alone overshoots");
   check(server.request("/api/status").find("\"advice\":1") != std::string::npos, "status carries the advice");
+  check(sawCloseEarly > 0 && sawCloseEarly < 275 + 12, "says so early, by about 10 F over");
+  printf("Damper then closed down hard (45 %% to 6 %%): the pit sags under target and the coals must catch up\n");
+  { sim::damper = 0.06; double lo2 = 1e9; bool stopped = false, dying = false;
+    run(5400, [&] { lo2 = std::min(lo2, sim::pit); if (out.cold) stopped = true;
+                    if (out.fire == FIRE_DYING) dying = true; });
+    printf("    lowest %.1f F, pit now %.1f F, output %.1f %%, fire state %d\n", lo2, sim::pit, out.outputPct, (int)out.fire);
+    check(!stopped, "the fan keeps working the whole time");
+    check(!dying, "a fire that is catching up is not called dying"); }
   sim::damper = 0.03;
-  bool sawOpen = false; sawStall = false;
-  run(3600, [&] { if (ctl.damperAdvice() == 2) sawOpen = true; if (out.stalled) sawStall = true; });
-  printf("    damper 3 %%: pit %.1f F, output %.1f %%, stall guard %s\n", sim::pit, out.outputPct, sawStall ? "tripped" : "quiet");
+  bool sawOpen = false, sawDying = false, fanOnWhileDying = true, sawCold = false; double coldAt = 0; std::string dyingJson;
+  run(3600, [&] {
+    if (ctl.damperAdvice() == 2) sawOpen = true;
+    if (out.fire == FIRE_DYING) {
+      if (!sawDying) dyingJson = server.request("/api/status");
+      sawDying = true; if (out.outputPct < 80) fanOnWhileDying = false; }
+    if (out.cold && !sawCold) { sawCold = true; coldAt = pitF; } });
+  printf("    damper 3 %%: pit %.1f F, output %.1f %%, %s, fan stopped %s\n", sim::pit, out.outputPct,
+         sawDying ? "warned the fire is dying" : "no dying warning", sawCold ? "once the pit read cold" : "never");
   check(sawOpen, "advises opening the damper when the fan cannot keep up");
-  check(sawStall && sim::pwm == 0, "then gives up and stops the fan when nothing responds");
+  check(sawDying && fanOnWhileDying, "warns that the fire is dying, with the fan still running");
+  check(!sawCold || coldAt < 140, "the fan is only ever stopped once the pit reads cold");
+  check(dyingJson.find("\"fire\":2") != std::string::npos, "status carries the fire warning");
   sim::damper = damper0;
-  server.request("/api/set", {{"mode", "0"}});
-  server.request("/api/set", {{"mode", "1"}});
   run(2400);
-  check(!out.stalled && fabs(sim::pit - 275) < 6, "switching Off and back to Auto clears the stall and it recovers");
+  printf("    damper back: pit %.1f F, cold %d\n", sim::pit, (int)out.cold);
+  check(!out.cold && fabs(sim::pit - 275) < 8, "with the damper opened again it recovers by itself, no mode switching");
 
   printf("Thermocouple reader unplugged\n");
   sim::readerMissing = true;
@@ -315,11 +338,13 @@ int main(int argc, char **argv) {
   printf("Probe pulled out of the grill (reads room temperature, no fault flag)\n");
   sim::probeOut = true;
   peak = 0; sawStall = false; double stallAt = -1; const double outT0 = T;
-  run(1500, [&] { peak = std::max(peak, sim::pit); if (out.stalled && !sawStall) { sawStall = true; stallAt = simS() - outT0; } });
+  run(1500, [&] { peak = std::max(peak, sim::pit); if (out.cold && !sawStall) { sawStall = true; stallAt = simS() - outT0; } });
   printf("    fan stopped after %.0f min; pit peaked at %.0f F meanwhile\n", stallAt / 60, peak);
-  check(sawStall && stallAt < 240 + STALL_S + 120, "stall guard stops the fan");
-  check(server.request("/api/status").find("\"stall\":true") != std::string::npos, "status reports the stall");
+  check(sawStall && stallAt < 240 + 600 + 120, "a cold reading with full fan stops the fan");
+  check(server.request("/api/status").find("\"cold\":true") != std::string::npos, "status reports the cold pit");
   sim::probeOut = false;
+  run(60);
+  check(!out.cold, "probe back in the grill: the fan resumes by itself");
   server.request("/api/set", {{"mode", "0"}});
   run(10);
 

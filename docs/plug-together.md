@@ -78,7 +78,7 @@ To go back to the maker's firmware, use their web installer (linked from the boa
 ## What is different about safety
 
 - **It cannot cut the fan's power.** This board stops a fan by signalling 0 % on its speed pin. A 4-pin fan with *nothing* driving that pin runs at full speed, and that is the state the board is in for the second or so it takes to start up, and would be in if its processor ever locked up with the pin released. The firmware sets the pin before doing anything else and restarts itself if its main loop hangs, but a brief burst of fan at power-up is normal.
-- **This reader cannot tell that the probe is unplugged.** It just reads room temperature, and the controller responds with full fan until the stall guard stops it after ten minutes with no rise.
+- **This reader cannot tell that the probe is unplugged.** It just reads room temperature, and the controller responds with full fan. Because the reading is under 140 °F, the cold-pit stop turns the fan off after ten minutes with no rise, and it restarts by itself once the probe is back in the grill.
 
 ## Adding a display
 

@@ -145,7 +145,7 @@ static void tcScan() {
 
 // Returns degrees F, or NAN if the reader does not answer or reports a bad input.
 // An MCP9600 cannot tell that its probe is unplugged (the MCP9601 can): an open input usually
-// reads as room temperature. The stall guard in control.h is what covers that case.
+// reads as room temperature. The cold-pit stop in control.h is what covers that case.
 static float readMcp9600F(uint8_t addr) {
   if (!addr) return NAN;
   uint8_t b[2], st;
@@ -321,7 +321,10 @@ static String statusJson() {
   j += ",\"fmax\":" + num(c.fanMaxPct, 0);
   j += ",\"rpm\":" + String(fanRpm);
   j += ",\"fanAlarm\":" + String((int)fanAlarm);
-  j += ",\"stall\":" + String(out.stalled ? "true" : "false");
+  j += ",\"cold\":" + String(out.cold ? "true" : "false");
+  j += ",\"fire\":" + String((int)out.fire);
+  j += ",\"brake\":" + String(out.braking ? "true" : "false");
+  j += ",\"rate\":" + num(ctl.rateFPerMin(), 1);
   j += ",\"reader\":" + String(readerOk[0] ? "true" : "false");
   j += ",\"lidPct\":" + num(c.lidDropPct, 0);
   j += ",\"lidSec\":" + num(c.lidHoldS, 0);
@@ -490,10 +493,12 @@ static void drawOled() {
   oled.setTextSize(1);
   oled.setCursor(0, 36);
   if (overTemp) oled.print("OVER TEMP - FAN OFF");
-  else if (out.stalled) oled.print("NO RESPONSE - FAN OFF");
+  else if (out.cold) oled.print("PIT COLD - FAN OFF");
   else if (probeFault && ctl.mode == MODE_AUTO) oled.print("PROBE FAULT");
   else if (out.lidOpen) { oled.print("LID OPEN "); oled.print((int)ctl.lidSecondsLeft()); oled.print("s"); }
-  else if (ctl.mode == MODE_AUTO) { oled.print("AUTO  set "); oled.print((int)lroundf(shown(ctl.cfg.setpointF))); }
+  else if (ctl.mode == MODE_AUTO && out.fire == FIRE_DYING) oled.print("FIRE DYING? FAN ON");
+  else if (ctl.mode == MODE_AUTO && out.fire == FIRE_WEAK) oled.print("FIRE WEAK - FAN ON");
+  else if (ctl.mode == MODE_AUTO) { oled.print(out.braking ? "EASING" : "AUTO"); oled.print("  set "); oled.print((int)lroundf(shown(ctl.cfg.setpointF))); }
   else if (ctl.mode == MODE_MANUAL) oled.print("MANUAL");
   else oled.print("OFF");
   oled.setCursor(0, 46);
@@ -542,8 +547,6 @@ void setup() {
 #endif
 
   loadPrefs();
-  ctl.stallS = STALL_S;
-  ctl.stallRiseF = STALL_RISE_F;
   ctl.reset();
 
   wifiBegin();
@@ -579,7 +582,7 @@ void loop() {
 
 #ifdef PIN_LED
   // Status light: steady in Auto or Manual, a slow wink in Off, fast blinking on a fault.
-  const bool fault = overTemp || out.stalled || (probeFault && ctl.mode == MODE_AUTO);
+  const bool fault = overTemp || out.cold || (probeFault && ctl.mode == MODE_AUTO);
   digitalWrite(PIN_LED, fault ? (now / 150) % 2 : ctl.mode == MODE_OFF ? (now % 3000) < 100 : HIGH);
 #endif
 

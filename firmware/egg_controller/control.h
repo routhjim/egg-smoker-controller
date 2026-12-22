@@ -28,8 +28,13 @@ struct EggOutputs {
   float outputPct = 0;  // PID (or manual) output, 0..100
   float fanPct    = 0;  // 0..fanMaxPct
   bool  lidOpen   = false;
-  bool  stalled   = false;
+  bool  cold      = false;  // fan stopped: the pit reads cold and full fan has not warmed it (see EggControl)
+  bool  braking   = false;  // the approach brake is easing the fan ahead of the target
+  float brake     = 1.0f;   // share of the PID's request the brake lets through (1 = none taken off)
+  uint8_t fire    = 0;      // FIRE_OK / FIRE_WEAK / FIRE_DYING: a warning only, the fan keeps running
 };
+
+enum FireState : uint8_t { FIRE_OK = 0, FIRE_WEAK = 1, FIRE_DYING = 2 };
 
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
@@ -39,15 +44,32 @@ class EggControl {
   EggMode   mode = MODE_OFF;
   float     lookaheadS = 300.0f;  // seconds; see the integral term below
   float     lidRateF   = 0.25f;   // degF per second (15 degF a minute) of fall that means "lid is up"
-  // Stall guard: this long at 90 %+ output without the pit gaining stallRiseF means the fan is
-  // not reaching the fire or the probe is not in the pit. Either way, stop blowing. 0 = off.
-  float     stallS     = 600.0f;
-  float     stallRiseF = 5.0f;
+  // Approach brake: while the pit climbs, the fan is eased off as soon as the pit would reach
+  // the target within brakeS seconds at its current rate, in proportion to how close that is.
+  // A fast climb therefore starts easing far out (4 degF a minute: 20 degF early), a slow creep
+  // close in, so it neither coasts past the target nor stalls short of it. 0 = off.
+  float     brakeS     = 300.0f;
+  // Fire watch. A stretch of hard fan (80 %+) is judged by which way the pit goes, never by a
+  // clock alone: rising by fireRiseF restarts the stretch (the embers are answering). After
+  // fireWatchS without that, the pit is either holding level (FIRE_WEAK: open the vent or add
+  // fuel) or still falling, fireDropF or more below where the stretch began (FIRE_DYING: blowing
+  // on embers that are going out). Both are warnings only: the fan keeps working, because
+  // stopping it is what would let a struggling fire die.
+  float     fireWatchS = 600.0f;
+  float     fireRiseF  = 5.0f;
+  float     fireDropF  = 15.0f;
+  // The one case that stops the fan: the pit READS cold (under coldF) and coldS of hard fan
+  // has not raised it fireRiseF. That is a fire that is out, or a probe lying outside the grill
+  // while the real fire is fanned without limit. It resumes on its own when the reading rises
+  // coldResumeF (relit, or the probe put back). 0 = never stop.
+  float     coldF       = 140.0f;
+  float     coldS       = 600.0f;
+  float     coldResumeF = 10.0f;
 
   void reset() {
-    integ_ = 0; dFilt_ = 0; haveLast_ = false;
+    integ_ = 0; dFilt_ = 0; rateSlow_ = 0; haveLast_ = false;
     reached_ = false; lidOpen_ = false; lidTimer_ = 0; outAvg_ = 30; autoS_ = 0;
-    stalled_ = false; stallOn_ = false; stallT_ = 0;
+    clearWatch(); cold_ = false; coastT_ = 0;
   }
 
   void setMode(EggMode m) {
@@ -59,20 +81,24 @@ class EggControl {
       // A new target means "have we reached it yet" has to be learned again,
       // otherwise raising the setpoint would look like an open lid.
       cfg.setpointF = f; reached_ = false; lidOpen_ = false; outAvg_ = 30; autoS_ = 0;
-      stalled_ = false; stallOn_ = false; stallT_ = 0;
+      clearWatch(); coastT_ = 0;
     }
   }
 
-  bool  lidOpen() const { return lidOpen_; }
-  bool  stalled() const { return stalled_; }   // cleared by changing the mode or the target
-  float lidSecondsLeft() const { return lidOpen_ ? lidTimer_ : 0; }
-  float integral() const { return integ_; }
+  bool    lidOpen() const { return lidOpen_; }
+  bool    cold() const { return cold_; }
+  uint8_t fire() const { return fire_; }
+  float   lidSecondsLeft() const { return lidOpen_ ? lidTimer_ : 0; }
+  float   integral() const { return integ_; }
+  float   rateFPerMin() const { return rateSlow_ * 60.0f; }
 
   // What to do with the hand-set damper, judged from the last several minutes in Auto:
-  // 0 = leave it, 1 = close it a notch (pit above target with the fan idle: natural draft
-  // alone is too much), 2 = open it a notch (fan working hard just to hold the target).
+  // 0 = leave it, 1 = close it a notch (natural draft alone is carrying the pit past the target:
+  // said as soon as the fan has been idle 45 seconds and the pit is still heading for
+  // 10 degF over, not only once it is there), 2 = open it a notch (fan working hard to hold the target).
   int damperAdvice() const {
-    if (mode != MODE_AUTO || lidOpen_ || stalled_ || !haveLast_) return 0;
+    if (mode != MODE_AUTO || lidOpen_ || cold_ || !haveLast_) return 0;
+    if (coastT_ >= 45) return 1;
     if (reached_ && outAvg_ < 3 && lastTemp_ > cfg.setpointF + 5) return 1;
     // A long warm-up is normal, so "open it" waits until the target has been reached once
     // or half an hour has gone by.
@@ -102,6 +128,7 @@ class EggControl {
     lastTemp_ = tempF; haveLast_ = true;
     const float tau = 30.0f;
     dFilt_ += (rate - dFilt_) * (dt / (tau + dt));
+    rateSlow_ += (rate - rateSlow_) * (dt / (120.0f + dt));   // the trend over a couple of minutes
 
     // --- lid-open detection ---
     // Two tells: the pit has dropped well under a target it had already reached, or it is
@@ -121,10 +148,13 @@ class EggControl {
       // Feeding a fire with the lid up is how you get a 500 degF brisket. Stop the fan, keep the integral.
       EggOutputs o = mapOutput(0);
       o.lidOpen = true;
-      stallOn_ = false;
+      clearWatch(); coastT_ = 0;
       return o;
     }
-    if (stalled_) { EggOutputs o = mapOutput(0); o.stalled = true; return o; }
+    if (cold_) {
+      if (tempF >= coldRefF_ + coldResumeF) { cold_ = false; clearWatch(); }   // relit, or the probe is back in
+      else { EggOutputs o = mapOutput(0); o.cold = true; return o; }
+    }
 
     // --- PID ---
     const float err = sp - tempF;
@@ -141,28 +171,54 @@ class EggControl {
     const float errAhead = err - dFilt_ * lookaheadS;
     if (!pinnedHigh && !pinnedLow) integ_ = clampf(integ_ + cfg.ki * errAhead * dt, 0, 100);
 
-    EggOutputs o = mapOutput(p + integ_ + d);
+    // --- approach brake ---
+    // A kamado keeps climbing for minutes after the fan stops, so the fan has to back off while
+    // the pit is still well short. toGo is how far the pit will climb in brakeS at today's rate;
+    // once the remaining gap is less than that, the fan gets gap/toGo of what the PID asks for.
+    float u = unsat;
+    const float u0 = clampf(unsat, 0, 100);
+    bool braking = false;
+    const float gap = sp - tempF;
+    if (brakeS > 0 && gap > 0 && dFilt_ > 0.004f) {      // climbing faster than 0.25 degF a minute
+      const float toGo = dFilt_ * brakeS;
+      if (gap < toGo) { u *= gap / toGo; braking = true; }
+    }
+
+    EggOutputs o = mapOutput(u);
+    o.braking = braking; o.brake = u0 > 0 ? (braking ? u / u0 : 1.0f) : 1.0f;
     outAvg_ += (o.outputPct - outAvg_) * (dt / (300.0f + dt));   // five-minute average, for damperAdvice()
 
-    // --- stall guard ---
-    if (stallS > 0 && o.outputPct >= 90) {
-      if (!stallOn_ || tempF >= stallRefF_ + stallRiseF) { stallOn_ = true; stallRefF_ = tempF; stallT_ = 0; }
-      stallT_ += dt;
-      if (stallT_ >= stallS) { stalled_ = true; o = mapOutput(0); o.stalled = true; }
-    } else {
-      stallOn_ = false;
+    // Natural draft overshooting: fan idle, yet the pit is heading for 10 degF over within 5 minutes.
+    if (o.outputPct < 1 && rateSlow_ > 0 && tempF + rateSlow_ * 300.0f > sp + 10) coastT_ += dt;
+    else coastT_ = 0;
+
+    // --- fire watch ---
+    if (o.outputPct >= 80) {
+      if (!watchOn_ || tempF >= watchRefF_ + fireRiseF) { watchOn_ = true; watchRefF_ = tempF; watchT_ = 0; fire_ = FIRE_OK; }
+      watchT_ += dt;
+      if (watchT_ >= fireWatchS)
+        fire_ = (tempF <= watchRefF_ - fireDropF && rateSlow_ < -0.005f) ? FIRE_DYING : FIRE_WEAK;
+      if (coldS > 0 && tempF < coldF && watchT_ >= coldS) {
+        cold_ = true; coldRefF_ = tempF; o = mapOutput(0); o.cold = true;
+      }
+    } else if (o.outputPct < 50) {
+      clearWatch();                     // the fire is keeping up again
     }
+    o.fire = fire_;
     return o;
   }
 
  private:
-  float integ_ = 0, dFilt_ = 0, lastTemp_ = 0;
+  void clearWatch() { watchOn_ = false; watchT_ = 0; fire_ = FIRE_OK; }
+
+  float integ_ = 0, dFilt_ = 0, rateSlow_ = 0, lastTemp_ = 0;
   bool  haveLast_ = false;
   bool  reached_ = false, lidOpen_ = false;
   float lidTimer_ = 0;
-  float outAvg_ = 30, autoS_ = 0;
-  bool  stalled_ = false, stallOn_ = false;
-  float stallT_ = 0, stallRefF_ = 0;
+  float outAvg_ = 30, autoS_ = 0, coastT_ = 0;
+  bool  watchOn_ = false, cold_ = false;
+  uint8_t fire_ = FIRE_OK;
+  float watchT_ = 0, watchRefF_ = 0, coldRefF_ = 0;
 };
 
 // Turns a fan share into "on at this duty, right now?".
