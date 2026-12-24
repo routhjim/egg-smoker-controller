@@ -1,7 +1,7 @@
 // Runs the real sketch (egg_controller.ino) on a desktop against a crude model of a
 // charcoal kamado. The point is to exercise the firmware end to end - reading the
-// thermocouple chip, PID, lid detection, fan drive and tach, the JSON API - not to tune
-// PID values: the smoker model is a rough guess, your egg will differ.
+// thermocouple chip, the slope rule, lid detection, fan drive and tach, the JSON API - not to tune
+// the control values: the smoker model is a rough guess, your egg will differ.
 //
 // Build and run with tools/hostcheck/run.sh
 
@@ -214,9 +214,8 @@ int main(int argc, char **argv) {
 
   printf("Auto, 225 F from a small lit fire, damper set by hand\n");
   std::map<std::string, std::string> first = {{"mode", "1"}, {"sp", "225"}};
-  for (const char *k : {"kp", "ki", "kd", "fmax", "fmin"})       // e.g. EGG_kp=3 ./sim to try other tunings
+  for (const char *k : {"aheadMin", "easeF", "fmax", "fmin"})   // e.g. EGG_aheadMin=5 ./sim to try other tunings
     if (const char *v = getenv((std::string("EGG_") + k).c_str())) first[k] = v;
-  if (const char *v = getenv("EGG_lookahead")) ctl.lookaheadS = (float)atof(v);
   if (const char *v = getenv("EGG_PLANT_GAIN")) sim::plantGain = atof(v);
   if (const char *v = getenv("EGG_PLANT_SLOW")) sim::plantSlow = atof(v);
   if (const char *v = getenv("EGG_DAMPER")) sim::damper = atof(v);
@@ -228,11 +227,12 @@ int main(int argc, char **argv) {
          out.outputPct, sim::pwmAvg * 100, sim::damper * 100);
   check(peak < 225 + 25, "ramp-up overshoot under 25 F");
   check(fabs(sim::pit - 225) < 3, "holds 225 F within 3 F after an hour");
-  check(out.outputPct > 2 && out.outputPct < 60, "holding with the fan part-time");
   check(!sawStall, "a normal warm-up raises no fire warning and never stops the fan");
   double lo = 1e9, hi = -1e9;
-  run(600, [&] { lo = std::min(lo, sim::pit); hi = std::max(hi, sim::pit); });
-  printf("    next 10 min: pit %.1f..%.1f F\n", lo, hi);
+  double sum = 0, top = 0; long cnt = 0;
+  run(600, [&] { lo = std::min(lo, sim::pit); hi = std::max(hi, sim::pit); sum += out.outputPct; cnt++; top = std::max(top, (double)out.outputPct); });
+  printf("    next 10 min: pit %.1f..%.1f F, fan averaging %.1f %%, at most %.0f %%\n", lo, hi, sum / cnt, top);
+  check(sum / cnt > 2 && top < 60, "holding with the fan part-time");
   check(hi - lo < 4, "steady: pit stays inside a 4 F window");
   check(ctl.damperAdvice() == 0 && fanAlarm == 0, "no damper advice or fan alarm while it holds comfortably");
 #if USE_OLED
@@ -386,23 +386,23 @@ int main(int argc, char **argv) {
   printf("Limits and persistence\n");
   server.request("/api/set", {{"sp", "900"}});
   check(ctl.cfg.setpointF == SETPOINT_MAX_F, "target is clamped to the maximum");
-  server.request("/api/set", {{"sp", "250"}, {"mode", "1"}, {"kp", "3.5"}});
+  server.request("/api/set", {{"sp", "250"}, {"mode", "1"}, {"easeF", "35"}});
   run(10);                                   // settings are written 3 s after the last change
   check(g_nvs.count("sp") && atof(g_nvs["sp"].c_str()) == 250 && atoi(g_nvs["mode"].c_str()) == 1, "settings saved");
   ctl = EggControl(); loadPrefs();           // what a power cut and restart would do
-  check(ctl.mode == MODE_AUTO && ctl.cfg.setpointF == 250 && fabsf(ctl.cfg.kp - 3.5f) < 1e-4, "resumes Auto at 250 F after a restart");
+  check(ctl.mode == MODE_AUTO && ctl.cfg.setpointF == 250 && ctl.cfg.easeF == 35, "resumes Auto at 250 F after a restart");
   {
     std::string st0 = server.request("/api/status");
-    check(st0.find("\"brakeMin\":5.0") != std::string::npos && st0.find("\"fireMin\":10") != std::string::npos &&
-          st0.find("\"coldF\":140") != std::string::npos && st0.find("\"leadF\":20") != std::string::npos, "fan-behaviour settings reported, defaults as tested");
-    server.request("/api/set", {{"brakeMin", "3.5"}, {"leadF", "30"}, {"fireMin", "20"}, {"fireDrop", "25"}, {"coldF", "0"}, {"coldMin", "15"}});
+    check(st0.find("\"aheadMin\":10.0") != std::string::npos && st0.find("\"fireMin\":10") != std::string::npos &&
+          st0.find("\"coldF\":140") != std::string::npos && st0.find("\"easeF\":35") != std::string::npos, "fan-behaviour settings reported, defaults as tested");
+    server.request("/api/set", {{"aheadMin", "3.5"}, {"easeF", "30"}, {"fireMin", "20"}, {"fireDrop", "25"}, {"coldF", "0"}, {"coldMin", "15"}});
     run(10);
     ctl = EggControl(); loadPrefs();
     const EggConfig &c = ctl.cfg;
-    check(fabsf(c.brakeS - 210) < 0.5f && c.leadF == 30 && fabsf(c.fireWatchS - 1200) < 0.5f && fabsf(c.fireDropF - 25) < 0.01f &&
+    check(fabsf(c.aheadS - 210) < 0.5f && c.easeF == 30 && fabsf(c.fireWatchS - 1200) < 0.5f && fabsf(c.fireDropF - 25) < 0.01f &&
           c.coldF == 0 && fabsf(c.coldS - 900) < 0.5f, "fan-behaviour settings saved and restored after a restart");
-    server.request("/api/set", {{"brakeMin", "99"}, {"leadF", "99"}, {"coldF", "-5"}});
-    check(ctl.cfg.brakeS == 20 * 60 && ctl.cfg.leadF == 60 && ctl.cfg.coldF == 0, "fan-behaviour settings are clamped to sane ranges");
+    server.request("/api/set", {{"aheadMin", "99"}, {"easeF", "0"}, {"coldF", "-5"}});
+    check(ctl.cfg.aheadS == 30 * 60 && ctl.cfg.easeF == 5 && ctl.cfg.coldF == 0, "fan-behaviour settings are clamped to sane ranges");
     // with the stop turned off, a cold reading at full fan never stops the fan
     EggControl t; t.cfg.coldF = 0; t.cfg.setpointF = 225; t.setMode(MODE_AUTO);
     bool stopped = false;
@@ -412,12 +412,12 @@ int main(int argc, char **argv) {
     double at = -1;
     for (int i = 0; i < 3600 && at < 0; i++) if (t.update(75, 1).cold) at = i;
     check(at >= 299 && at <= 302, "the stop waits the set time (5 min here)");
-    // brake off: no easing on a climb
-    EggControl b; b.cfg.brakeS = 0; b.cfg.setpointF = 225; b.setMode(MODE_AUTO);
+    // look-ahead off: the climb rate takes nothing off
+    EggControl b; b.cfg.aheadS = 0; b.cfg.setpointF = 225; b.setMode(MODE_AUTO);
     bool braked = false;
     for (int i = 0; i < 600; i++) if (b.update(150 + i * 0.1f, 1).braking) braked = true;
-    check(!braked, "ease-off 0: the brake stays off");
-    server.request("/api/set", {{"brakeMin", "5"}, {"leadF", "20"}, {"fireMin", "10"}, {"fireDrop", "15"}, {"coldF", "140"}, {"coldMin", "10"}});
+    check(!braked, "look-ahead 0: the climb rate is ignored");
+    server.request("/api/set", {{"aheadMin", "10"}, {"easeF", "25"}, {"fireMin", "10"}, {"fireDrop", "15"}, {"coldF", "140"}, {"coldMin", "10"}});
   }
 
   printf("Network name typed over USB\n");

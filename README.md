@@ -246,7 +246,7 @@ Not checked:
 - **The display lid's window position.** The module's outline and screen size are published; where the lit area sits on the board is not, and the 6.8 mm used is an estimate. Check it as described under [The display](#the-display).
 - **How well the printed shutter seals**, and how much air escapes through the lever slot when the fan runs.
 - **The vent plate.** It is an untried alternative, sized from published Big Green Egg adapter plates, not from a measurement of this grill.
-- **The PID defaults and the "6 clicks" starting point come from a rough model of a kamado.** Your grill is the real test.
+- **The control defaults and the "6 clicks" starting point come from a rough model of a kamado.** Your grill is the real test.
 
 ## The display
 
@@ -269,7 +269,7 @@ pcb/                        the custom board: design, KiCad files, order files, 
 cad/egg_controller.scad     all printed parts, parametric (OpenSCAD)
 cad/build.sh                regenerates stl/ and the 3D pictures in docs/
 stl/                        ready-to-slice parts; stl/plates_x1c/ has two ready-made build plates
-firmware/egg_controller/    Arduino sketch: .ino, config.h (board, pins, options), control.h (PID), web_ui.h
+firmware/egg_controller/    Arduino sketch: .ino, config.h (board, pins, options), control.h (the slope rule), web_ui.h
 firmware/web/index.html     the web page; run tools/embed_ui.py after editing it
 tools/hostcheck/run.sh      desktop compile + simulated cook (needs g++ and python3)
 tools/mock_server.py        serves the web page with a fake controller, for editing the page

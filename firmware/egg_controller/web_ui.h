@@ -93,15 +93,12 @@ input[type=range]{padding:0}
 <div class="card">
   <details><summary>Settings</summary>
     <div class="grid">
-      <label>Kp (% per °F)<input id="kp" type="number" step="0.05"></label>
-      <label>Ki (% per °F·s)<input id="ki" type="number" step="0.0005"></label>
-      <label>Kd (% per °F/s)<input id="kd" type="number" step="5"></label>
       <label>Fan minimum %<input id="fmin" type="number" step="1"></label>
       <label>Fan maximum %<input id="fmax" type="number" step="1"></label>
       <label>Lid-open drop %<input id="lidPct" type="number" step="1"></label>
       <label>Lid-open hold, s<input id="lidSec" type="number" step="10"></label>
-      <label>Ease fan off ahead of target, min<input id="brakeMin" type="number" step="0.5" min="0"></label>
-      <label>…and on a long warm-up, up to °F early<input id="leadF" type="number" step="1" min="0"></label>
+      <label>Look ahead, min<input id="aheadMin" type="number" step="1" min="0" max="30"></label>
+      <label>Ease fan off over, °F<input id="easeF" type="number" step="5" min="5" max="100"></label>
       <label>Fire warning after hard fan, min<input id="fireMin" type="number" step="1" min="1"></label>
       <label>"Fire dying" once down, °F<input id="fireDrop" type="number" step="1" min="1"></label>
       <label>Stop fan if pit reads below, °F<input id="coldF" type="number" step="5" min="0"></label>
@@ -110,7 +107,7 @@ input[type=range]{padding:0}
     </div>
     <div class="row"><button id="save" class="on">Save settings</button></div>
     <p class="note">The damper is set by hand: leave it open just far enough that the pit settles a little below your target with the fan off. The fan makes up the rest. Fan minimum is the lowest setting at which your fan turns steadily; less than that is given as short bursts.</p>
-    <p class="note"><b>Ease fan off ahead of target:</b> while the pit climbs, the fan starts backing off once the pit would reach the target this many minutes from now at its current rate, so a fast climb eases off further out. On a long warm-up it also starts easing once the pit is within a third of the whole climb, up to the °F set below (20 °F by default), because the coals and ceramic keep climbing after the fan stops. Raise either if the pit still overshoots, lower them if it creeps up too slowly at the end; 0 minutes turns the brake off.
+    <p class="note"><b>Look ahead:</b> the fan is set from where the pit will be this many minutes from now at its present rate of climb. It runs flat out until that is within the <b>ease off</b> distance of the target, then tapers to nothing as it gets there. Climbing 2 °F a minute with 10 minutes and 25 °F, the fan starts backing off 45 °F short and is off by 20 °F short. If the pit still overshoots with the fan off early, close the damper a little; otherwise raise the minutes to back off sooner, or lower them if the last stretch is too slow.
     <b>Fire warning:</b> after this long at hard fan without the pit rising, the page warns "fire weak" (holding level) or "fire dying" (fallen the set amount). The fan keeps running either way.
     <b>Stop fan if pit reads below:</b> the only case that stops the fan: a pit that still reads this cold after the set time at hard fan is a fire that is out or a probe that has fallen out of the grill. It restarts by itself once the reading rises 10 °F. 0 means never stop.</p>
   </details>
@@ -133,7 +130,7 @@ const $=id=>document.getElementById(id);
 let S=null,H=null,unitC=false,filled=false;
 const toU=f=>unitC?(f-32)*5/9:f, unit=()=>unitC?'°C':'°F';
 const fmtT=f=>f==null?'--':Math.round(toU(f));
-const FIELDS=['kp','ki','kd','fmin','fmax','lidPct','lidSec','brakeMin','leadF','fireMin','fireDrop','coldF','coldMin'];
+const FIELDS=['fmin','fmax','lidPct','lidSec','aheadMin','easeF','fireMin','fireDrop','coldF','coldMin'];
 
 async function api(path,body){
   const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)}:{});

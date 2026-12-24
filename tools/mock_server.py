@@ -11,8 +11,8 @@ if len(sys.argv) >= 3:
 else:
     n = 480
     temps = [225 - 150 * math.exp(-i / 40) + 2 * math.sin(i / 9) for i in range(n)]
-    status = dict(pit=temps[-1], food=None, hasFood=False, sp=225, mode=1, manual=0, out=24, fan=24, rpm=620, fanAlarm=0, cold=False, fire=0, brakeMin=5.0, leadF=20, fireMin=10, fireDrop=15, coldF=140, coldMin=10, brake=False, rate=0.4, reader=True, advice=0,
-                  lid=False, lidLeft=0, fault=False, over=False, kp=1, ki=0.002, kd=150, fmin=30, fmax=100,
+    status = dict(pit=temps[-1], food=None, hasFood=False, sp=225, mode=1, manual=0, out=24, fan=24, rpm=620, fanAlarm=0, cold=False, fire=0, aheadMin=10.0, easeF=25, fireMin=10, fireDrop=15, coldF=140, coldMin=10, brake=False, rate=0.4, reader=True, advice=0,
+                  lid=False, lidLeft=0, fault=False, over=False, fmin=30, fmax=100,
                   lidPct=6, lidSec=240, unitC=False, ssid="home", ip="192.168.1.50",
                   rssi=-58, ap=False, apName="EggController", uptime=n * 30)
     history = dict(period=30, t=[round(t * 10) for t in temps], sp=[225] * n,

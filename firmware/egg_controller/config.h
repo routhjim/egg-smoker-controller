@@ -1,4 +1,4 @@
-// Build-time settings. Everything you tune during a cook (target, PID, fan limits, WiFi)
+// Build-time settings. Everything you tune during a cook (target, slope rule, fan limits, WiFi)
 // is set from the web page and saved on the board instead.
 #pragma once
 

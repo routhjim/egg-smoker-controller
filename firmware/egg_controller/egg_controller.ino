@@ -251,15 +251,12 @@ static void loadPrefs() {
   prefs.begin("egg", false);
   EggConfig &c = ctl.cfg;
   c.setpointF  = prefs.getFloat("sp", c.setpointF);
-  c.kp         = prefs.getFloat("kp", c.kp);
-  c.ki         = prefs.getFloat("ki", c.ki);
-  c.kd         = prefs.getFloat("kd", c.kd);
   c.fanMinPct  = prefs.getFloat("fmin", c.fanMinPct);
   c.fanMaxPct  = prefs.getFloat("fmax", c.fanMaxPct);
   c.lidDropPct = prefs.getFloat("lidPct", c.lidDropPct);
   c.lidHoldS   = prefs.getFloat("lidSec", c.lidHoldS);
-  c.brakeS     = prefs.getFloat("brakeS", c.brakeS);
-  c.leadF      = prefs.getFloat("leadF", c.leadF);
+  c.aheadS     = prefs.getFloat("aheadS", c.aheadS);
+  c.easeF      = prefs.getFloat("easeF", c.easeF);
   c.fireWatchS = prefs.getFloat("fireS", c.fireWatchS);
   c.fireDropF  = prefs.getFloat("fireDrop", c.fireDropF);
   c.coldF      = prefs.getFloat("coldF", c.coldF);
@@ -276,15 +273,12 @@ static void loadPrefs() {
 static void savePrefs() {
   const EggConfig &c = ctl.cfg;
   prefs.putFloat("sp", c.setpointF);
-  prefs.putFloat("kp", c.kp);
-  prefs.putFloat("ki", c.ki);
-  prefs.putFloat("kd", c.kd);
   prefs.putFloat("fmin", c.fanMinPct);
   prefs.putFloat("fmax", c.fanMaxPct);
   prefs.putFloat("lidPct", c.lidDropPct);
   prefs.putFloat("lidSec", c.lidHoldS);
-  prefs.putFloat("brakeS", c.brakeS);
-  prefs.putFloat("leadF", c.leadF);
+  prefs.putFloat("aheadS", c.aheadS);
+  prefs.putFloat("easeF", c.easeF);
   prefs.putFloat("fireS", c.fireWatchS);
   prefs.putFloat("fireDrop", c.fireDropF);
   prefs.putFloat("coldF", c.coldF);
@@ -326,9 +320,6 @@ static String statusJson() {
   j += ",\"lidLeft\":" + num(ctl.lidSecondsLeft(), 0);
   j += ",\"fault\":" + String(probeFault ? "true" : "false");
   j += ",\"over\":" + String(overTemp ? "true" : "false");
-  j += ",\"kp\":" + num(c.kp, 2);
-  j += ",\"ki\":" + num(c.ki, 4);
-  j += ",\"kd\":" + num(c.kd, 2);
   j += ",\"fmin\":" + num(c.fanMinPct, 0);
   j += ",\"fmax\":" + num(c.fanMaxPct, 0);
   j += ",\"rpm\":" + String(fanRpm);
@@ -340,8 +331,8 @@ static String statusJson() {
   j += ",\"reader\":" + String(readerOk[0] ? "true" : "false");
   j += ",\"lidPct\":" + num(c.lidDropPct, 0);
   j += ",\"lidSec\":" + num(c.lidHoldS, 0);
-  j += ",\"brakeMin\":" + num(c.brakeS / 60, 1);
-  j += ",\"leadF\":" + num(c.leadF, 0);
+  j += ",\"aheadMin\":" + num(c.aheadS / 60, 1);
+  j += ",\"easeF\":" + num(c.easeF, 0);
   j += ",\"fireMin\":" + num(c.fireWatchS / 60, 0);
   j += ",\"fireDrop\":" + num(c.fireDropF, 0);
   j += ",\"coldF\":" + num(c.coldF, 0);
@@ -375,15 +366,12 @@ static void handleSet() {
   if (argF("sp", SETPOINT_MIN_F, SETPOINT_MAX_F, v)) { ctl.setSetpoint(roundf(v)); changed = true; }
   if (argF("mode", 0, 2, v))        { ctl.setMode((EggMode)(int)v); changed = true; }
   if (argF("manual", 0, 100, v))    { c.manualPct = v; changed = true; }
-  if (argF("kp", 0, 100, v))        { c.kp = v; changed = true; }
-  if (argF("ki", 0, 10, v))         { c.ki = v; changed = true; }
-  if (argF("kd", 0, 2000, v))        { c.kd = v; changed = true; }
   if (argF("fmin", 1, 100, v))      { c.fanMinPct = v; changed = true; }
   if (argF("fmax", 0, 100, v))      { c.fanMaxPct = v; changed = true; }
   if (argF("lidPct", 0, 50, v))     { c.lidDropPct = v; changed = true; }
   if (argF("lidSec", 0, 1800, v))   { c.lidHoldS = v; changed = true; }
-  if (argF("brakeMin", 0, 20, v))   { c.brakeS = v * 60; changed = true; }
-  if (argF("leadF", 0, 60, v))      { c.leadF = v; changed = true; }
+  if (argF("aheadMin", 0, 30, v))   { c.aheadS = v * 60; changed = true; }
+  if (argF("easeF", 5, 100, v))     { c.easeF = v; changed = true; }
   if (argF("fireMin", 1, 120, v))   { c.fireWatchS = v * 60; changed = true; }
   if (argF("fireDrop", 1, 200, v))  { c.fireDropF = v; changed = true; }
   if (argF("coldF", 0, 300, v))     { c.coldF = v; changed = true; }
