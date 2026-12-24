@@ -394,15 +394,15 @@ int main(int argc, char **argv) {
   {
     std::string st0 = server.request("/api/status");
     check(st0.find("\"brakeMin\":5.0") != std::string::npos && st0.find("\"fireMin\":10") != std::string::npos &&
-          st0.find("\"coldF\":140") != std::string::npos, "fan-behaviour settings reported, defaults as tested");
-    server.request("/api/set", {{"brakeMin", "3.5"}, {"fireMin", "20"}, {"fireDrop", "25"}, {"coldF", "0"}, {"coldMin", "15"}});
+          st0.find("\"coldF\":140") != std::string::npos && st0.find("\"leadF\":20") != std::string::npos, "fan-behaviour settings reported, defaults as tested");
+    server.request("/api/set", {{"brakeMin", "3.5"}, {"leadF", "30"}, {"fireMin", "20"}, {"fireDrop", "25"}, {"coldF", "0"}, {"coldMin", "15"}});
     run(10);
     ctl = EggControl(); loadPrefs();
     const EggConfig &c = ctl.cfg;
-    check(fabsf(c.brakeS - 210) < 0.5f && fabsf(c.fireWatchS - 1200) < 0.5f && fabsf(c.fireDropF - 25) < 0.01f &&
+    check(fabsf(c.brakeS - 210) < 0.5f && c.leadF == 30 && fabsf(c.fireWatchS - 1200) < 0.5f && fabsf(c.fireDropF - 25) < 0.01f &&
           c.coldF == 0 && fabsf(c.coldS - 900) < 0.5f, "fan-behaviour settings saved and restored after a restart");
-    server.request("/api/set", {{"brakeMin", "99"}, {"coldF", "-5"}});
-    check(ctl.cfg.brakeS == 20 * 60 && ctl.cfg.coldF == 0, "fan-behaviour settings are clamped to sane ranges");
+    server.request("/api/set", {{"brakeMin", "99"}, {"leadF", "99"}, {"coldF", "-5"}});
+    check(ctl.cfg.brakeS == 20 * 60 && ctl.cfg.leadF == 60 && ctl.cfg.coldF == 0, "fan-behaviour settings are clamped to sane ranges");
     // with the stop turned off, a cold reading at full fan never stops the fan
     EggControl t; t.cfg.coldF = 0; t.cfg.setpointF = 225; t.setMode(MODE_AUTO);
     bool stopped = false;
@@ -417,7 +417,7 @@ int main(int argc, char **argv) {
     bool braked = false;
     for (int i = 0; i < 600; i++) if (b.update(150 + i * 0.1f, 1).braking) braked = true;
     check(!braked, "ease-off 0: the brake stays off");
-    server.request("/api/set", {{"brakeMin", "5"}, {"fireMin", "10"}, {"fireDrop", "15"}, {"coldF", "140"}, {"coldMin", "10"}});
+    server.request("/api/set", {{"brakeMin", "5"}, {"leadF", "20"}, {"fireMin", "10"}, {"fireDrop", "15"}, {"coldF", "140"}, {"coldMin", "10"}});
   }
 
   printf("Network name typed over USB\n");

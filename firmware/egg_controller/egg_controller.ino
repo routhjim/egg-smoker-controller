@@ -259,6 +259,7 @@ static void loadPrefs() {
   c.lidDropPct = prefs.getFloat("lidPct", c.lidDropPct);
   c.lidHoldS   = prefs.getFloat("lidSec", c.lidHoldS);
   c.brakeS     = prefs.getFloat("brakeS", c.brakeS);
+  c.leadF      = prefs.getFloat("leadF", c.leadF);
   c.fireWatchS = prefs.getFloat("fireS", c.fireWatchS);
   c.fireDropF  = prefs.getFloat("fireDrop", c.fireDropF);
   c.coldF      = prefs.getFloat("coldF", c.coldF);
@@ -283,6 +284,7 @@ static void savePrefs() {
   prefs.putFloat("lidPct", c.lidDropPct);
   prefs.putFloat("lidSec", c.lidHoldS);
   prefs.putFloat("brakeS", c.brakeS);
+  prefs.putFloat("leadF", c.leadF);
   prefs.putFloat("fireS", c.fireWatchS);
   prefs.putFloat("fireDrop", c.fireDropF);
   prefs.putFloat("coldF", c.coldF);
@@ -339,6 +341,7 @@ static String statusJson() {
   j += ",\"lidPct\":" + num(c.lidDropPct, 0);
   j += ",\"lidSec\":" + num(c.lidHoldS, 0);
   j += ",\"brakeMin\":" + num(c.brakeS / 60, 1);
+  j += ",\"leadF\":" + num(c.leadF, 0);
   j += ",\"fireMin\":" + num(c.fireWatchS / 60, 0);
   j += ",\"fireDrop\":" + num(c.fireDropF, 0);
   j += ",\"coldF\":" + num(c.coldF, 0);
@@ -380,6 +383,7 @@ static void handleSet() {
   if (argF("lidPct", 0, 50, v))     { c.lidDropPct = v; changed = true; }
   if (argF("lidSec", 0, 1800, v))   { c.lidHoldS = v; changed = true; }
   if (argF("brakeMin", 0, 20, v))   { c.brakeS = v * 60; changed = true; }
+  if (argF("leadF", 0, 60, v))      { c.leadF = v; changed = true; }
   if (argF("fireMin", 1, 120, v))   { c.fireWatchS = v * 60; changed = true; }
   if (argF("fireDrop", 1, 200, v))  { c.fireDropF = v; changed = true; }
   if (argF("coldF", 0, 300, v))     { c.coldF = v; changed = true; }

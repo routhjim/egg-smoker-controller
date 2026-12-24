@@ -35,4 +35,7 @@ run v3_def "plug-together, fan on header 2" EGG_FAN_PORT=1
 run v2_def "plug-together, fan on header 4" EGG_FAN_PORT=3
 run v3_food "plug-together, fan on header 1, food probe" EGG_FAN_PORT=0
 run v3_oled "plug-together + display at 0x3D" EGG_FAN_PORT=2 EGG_OLED_ADDR=0x3D
+echo "== replay of the 23 Dec 2026 test cook (control.h alone)"
+g++ -std=c++17 -O2 -Wall -Wextra -I"$FW" approach_check.cpp -o "$OUT/approach_check"
+"$OUT/approach_check"
 echo "CSV traces are in $OUT"

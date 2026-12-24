@@ -23,7 +23,8 @@ struct EggConfig {
   float lidHoldS   = 240.0f;  // hold the air shut this long, or until the pit recovers
   float manualPct  = 0.0f;    // output used in MODE_MANUAL
   // Approach brake, fire watch and cold-pit stop (see EggControl for what they do).
-  float brakeS     = 300.0f;  // ease the fan once the pit would reach the target this soon; 0 = never
+  float brakeS     = 300.0f;  // ease the fan once the pit would reach the target this soon; 0 = brake off
+  float leadF      = 20.0f;   // on a long climb, start easing at most this far short of the target
   float fireWatchS = 600.0f;  // hard fan this long without a rise: warn "fire weak" / "fire dying"
   float fireDropF  = 15.0f;   // fallen this far since the hard fan began: "dying" rather than "weak"
   float coldF      = 140.0f;  // stop the fan if the pit reads under this after coldS of hard fan; 0 = never
@@ -51,9 +52,10 @@ class EggControl {
   float     lookaheadS = 300.0f;  // seconds; see the integral term below
   float     lidRateF   = 0.25f;   // degF per second (15 degF a minute) of fall that means "lid is up"
   // Approach brake: while the pit climbs, the fan is eased off as soon as the pit would reach
-  // the target within brakeS seconds at its current rate, in proportion to how close that is.
-  // A fast climb therefore starts easing far out (4 degF a minute: 20 degF early), a slow creep
-  // close in, so it neither coasts past the target nor stalls short of it. 0 = off.
+  // the target within brakeS seconds at its current rate, or once it is within leadShare of the
+  // whole climb (capped at cfg.leadF), whichever is further out, in proportion to how close it is.
+  // A long warm-up eases 20 degF early even when its last stretch looks slow: the coals and the
+  // ceramic have soaked up the whole climb and keep it going after the fan stops. 0 = off.
   // Fire watch. A stretch of hard fan (80 %+) is judged by which way the pit goes, never by a
   // clock alone: rising by fireRiseF restarts the stretch (the embers are answering). After
   // fireWatchS without that, the pit is either holding level (FIRE_WEAK: open the vent or add
@@ -61,6 +63,14 @@ class EggControl {
   // on embers that are going out). Both are warnings only: the fan keeps working, because
   // stopping it is what would let a struggling fire die.
   float     fireRiseF  = 5.0f;
+  // Ease-off zone on a long climb: leadShare of the climb (a 50 degF climb starts easing 17 degF
+  // short), capped at cfg.leadF. farF: closer than this the PID always has the say, so a small
+  // sag after holding never turns the fan flat out.
+  float     leadShare  = 0.35f;
+  float     farF       = 15.0f;
+  // During the warm-up the integral is left alone while the pit is on course to arrive within
+  // arriveS at its current rate; a climb that has nearly stalled short lets it build again.
+  float     arriveS    = 1200.0f;
   // The one case that stops the fan: the pit READS cold (under coldF) and coldS of hard fan
   // has not raised it fireRiseF. That is a fire that is out, or a probe lying outside the grill
   // while the real fire is fanned without limit. It resumes on its own when the reading rises
@@ -71,6 +81,7 @@ class EggControl {
     integ_ = 0; dFilt_ = 0; rateSlow_ = 0; haveLast_ = false;
     reached_ = false; lidOpen_ = false; lidTimer_ = 0; outAvg_ = 30; autoS_ = 0;
     clearWatch(); cold_ = false; coastT_ = 0;
+    haveLow_ = false; wasBraking_ = false; approachDone_ = false;
   }
 
   void setMode(EggMode m) {
@@ -81,6 +92,7 @@ class EggControl {
     if (f != cfg.setpointF) {
       // A new target means "have we reached it yet" has to be learned again,
       // otherwise raising the setpoint would look like an open lid.
+      if (f > cfg.setpointF) { haveLow_ = false; approachDone_ = false; }  // a raised target starts a new climb from here
       cfg.setpointF = f; reached_ = false; lidOpen_ = false; outAvg_ = 30; autoS_ = 0;
       clearWatch(); coastT_ = 0;
     }
@@ -157,33 +169,56 @@ class EggControl {
       else { EggOutputs o = mapOutput(0); o.cold = true; return o; }
     }
 
-    // --- PID ---
+    // --- how far this approach climbs ---
+    // lowF_ is the coolest the pit has been since it was last at the target (or since Auto began,
+    // or the target was raised), so sp - lowF_ is the size of the climb now under way.
+    if (!haveLow_ || tempF >= sp) { lowF_ = tempF; haveLow_ = true; }
+    else lowF_ = fminf(lowF_, tempF);
     const float err = sp - tempF;
+    const bool brakeOn = cfg.brakeS > 0;
+    // The ease-off zone: how far short of the target the fan starts backing off. The larger of
+    // what today's climb rate covers in brakeS, and leadShare of the whole climb (capped at
+    // leadF): ceramic and coals keep the climb going long after the fan stops, more so the
+    // longer the fan has been feeding them, even when the climb itself looks slow.
+    // Once one approach has been braked (the brake let go short of the target, or the target was
+    // reached), only the rate-based lead applies until the pit is well short again: otherwise a
+    // pit holding a little under the target would keep being braked.
+    if (err >= fmaxf(farF, cfg.leadF)) approachDone_ = false;
+    else if (err <= 0) approachDone_ = true;
+    const float lead = fmaxf(dFilt_ * cfg.brakeS, approachDone_ ? 0.0f : fminf(cfg.leadF, leadShare * (sp - lowF_)));
+    // Well short (outside both the ease-off zone and farF) is the warm-up: the fan follows P and D,
+    // tapering as the gap closes, and the integral is left alone while the pit is on its way.
+    // Building it during a long warm-up is what kept the fan at 65 % as the pit reached the
+    // target on the 23 Dec 2026 cook, and took a quarter of an hour to unwind.
+    const bool far = brakeOn && err > fmaxf(lead, farF);
+    const bool climbing = dFilt_ > 0.004f;                 // faster than 0.25 degF a minute
+
+    // --- PID ---
     const float p = cfg.kp * err;
     const float d = -cfg.kd * dFilt_;
     const float unsat = p + integ_ + d;
-    // Anti-windup: only integrate while the output is not pinned in the direction of the error.
-    const bool pinnedHigh = unsat >= 100 && err > 0;
-    const bool pinnedLow  = unsat <= 0 && err < 0;
-    // Charcoal answers slowly, so the integral works on where the pit is heading
-    // (lookaheadS from now at the current rate) rather than where it is. While the pit is
-    // still climbing toward the target this stops the integral piling up and overshooting;
-    // once the temperature is steady the two are the same thing.
-    const float errAhead = err - dFilt_ * lookaheadS;
-    if (!pinnedHigh && !pinnedLow) integ_ = clampf(integ_ + cfg.ki * errAhead * dt, 0, 100);
+    float u = unsat;
+    const float u0 = clampf(u, 0, 100);
 
     // --- approach brake ---
-    // A kamado keeps climbing for minutes after the fan stops, so the fan has to back off while
-    // the pit is still well short. toGo is how far the pit will climb in cfg.brakeS at today's rate;
-    // once the remaining gap is less than that, the fan gets gap/toGo of what the PID asks for.
-    float u = unsat;
-    const float u0 = clampf(unsat, 0, 100);
+    // Inside the ease-off zone while still climbing, the fan gets err/lead of what the PID asks
+    // for: half at half-way, nothing at the target.
     bool braking = false;
-    const float gap = sp - tempF;
-    if (cfg.brakeS > 0 && gap > 0 && dFilt_ > 0.004f) {      // climbing faster than 0.25 degF a minute
-      const float toGo = dFilt_ * cfg.brakeS;
-      if (gap < toGo) { u *= gap / toGo; braking = true; }
-    }
+    if (brakeOn && !far && err > 0 && err < lead && climbing) { u *= err / lead; braking = true; }
+
+    // --- integral ---
+    // Anti-windup: only integrate while the output is not pinned in the direction of the error,
+    // not while a warm-up is on its way and not while the first approach is being braked.
+    // Charcoal answers slowly, so it works on where the pit is heading (lookaheadS from now at
+    // the current rate) rather than where it is.
+    const bool pinnedHigh = unsat >= 100 && err > 0;
+    const bool pinnedLow  = unsat <= 0 && err < 0;
+    const bool onTheWay   = far && dFilt_ * arriveS > err;
+    const float errAhead = err - dFilt_ * lookaheadS;
+    if (!onTheWay && !(braking && !approachDone_) && !pinnedHigh && !pinnedLow)
+      integ_ = clampf(integ_ + cfg.ki * errAhead * dt, 0, 100);
+    if (!braking && wasBraking_) approachDone_ = true;    // the brake has let go: this approach is over
+    wasBraking_ = braking;
 
     EggOutputs o = mapOutput(u);
     o.braking = braking; o.brake = u0 > 0 ? (braking ? u / u0 : 1.0f) : 1.0f;
@@ -220,6 +255,8 @@ class EggControl {
   bool  watchOn_ = false, cold_ = false;
   uint8_t fire_ = FIRE_OK;
   float watchT_ = 0, watchRefF_ = 0, coldRefF_ = 0;
+  float lowF_ = 0;
+  bool  haveLow_ = false, wasBraking_ = false, approachDone_ = false;
 };
 
 // Turns a fan share into "on at this duty, right now?".
