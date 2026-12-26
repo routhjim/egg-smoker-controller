@@ -130,6 +130,7 @@ sock_id    = 34.8;    // standard 33.4 mm, but the one bought is listed at 1.34 
 nipple_lock = "screws";   // screws | clamp
 lock_z     = 99;      // screws: height of the two screws (the nipple fills 90 to 106)
 lock_r     = 24;      // screws: the collar's outside radius, so each screw has 4.5 mm of plastic to grip
+flush_top  = true;    // screws: the funnel runs straight up into the collar, so nothing juts out at the top
 lock_pilot = 2.6;     // an M3 screw cuts its own thread in this
 sock_seat  = 90;      // the nipple's end rests on a 45 degree ledge here: 16 mm goes in
 sock_slots = 6;
@@ -161,6 +162,9 @@ band = ring_ro + click_h + gap;             // inner face of the click finger
 fc_top_r = A + (gap + cone_t)*s2 - hub_h;   // where the fixed cone's top meets the hub top
 slot_half = travel/2 + asin((lever_w/2 + 0.8)/(ring_ro + gap));
 stub_t   = stub_z + stub_len;
+flush = nozzle_mode == "nipple" && nipple_lock == "screws" && flush_top;
+top_r = flush ? lock_r : stub_od/2;       // where the funnel's outer wall ends
+top_z = flush ? sock_seat + 1 : stub_z;
 rn  = (nozzle_root_d - nozzle_shrink)/2;
 rb  = rn - 2.4;
 zoc = stub_t + 2;                           // sleeve's outer cone starts
@@ -207,6 +211,12 @@ module socket2d() {
     // the ledge the nipple's end sits on; 45 degrees underneath, so it prints
     polygon([[np_id/2 + 0.6, sock_seat], [sock_id/2 + 0.1, sock_seat], [sock_id/2 + 0.1, sock_seat - (sock_id/2 + 0.1 - np_id/2 - 0.6)]]);
 }
+// funnel wall, collar and socket in one outline: the wall runs up to the collar's own radius, and the
+// ledge's 45 degree underside carries on down until it meets the inside of the wall
+module flush_top2d() let(w = (stub_od - stub_id)/2, k = (hub_r - lock_r)/(top_z - hub_h), rl = np_id/2 + 0.6,
+        zi = (rl + sock_seat - (hub_r - w) - k*hub_h)/(1 - k), ri = rl + sock_seat - zi)
+    polygon([[hub_r - w, hub_h - eps], [hub_r, hub_h - eps], [lock_r, top_z], [lock_r, stub_t - 1], [lock_r - 1, stub_t],
+             [sock_id/2, stub_t], [sock_id/2, sock_seat], [rl, sock_seat], [ri, zi]]);
 module socket_slots() for (i = [0 : sock_slots - 1]) rotate(i*360/sock_slots + 180/sock_slots) {
     translate([sock_id/2 - 1, -sock_slot/2, stub_z + stub_len - sock_slot_len]) cube([(sock_od - sock_id)/2 + 2, sock_slot, sock_slot_len + 1]);
     translate([sock_id/2 - 1, 0, stub_z + stub_len - sock_slot_len]) rotate([0, 90, 0]) cylinder(d = sock_slot, h = (sock_od - sock_id)/2 + 2, $fn = 16);
@@ -304,9 +314,10 @@ module fixed_body() {
                 fixed_windows(hub_h - 20, A + 10);
             }
             // funnel wall: the stub's 2.2 mm (measured across) all the way down to the hub
-            rotate_extrude() polygon([[hub_r - (stub_od - stub_id)/2, hub_h - eps], [hub_r, hub_h - eps], [stub_od/2, stub_z], [stub_id/2, stub_z]]);
+            if (flush) rotate_extrude() flush_top2d();
+            else rotate_extrude() polygon([[hub_r - (stub_od - stub_id)/2, hub_h - eps], [hub_r, hub_h - eps], [stub_od/2, stub_z], [stub_id/2, stub_z]]);
             rotate_extrude() if (nozzle_mode == "separate") stub_plain2d(); else if (nozzle_mode == "snap") stub_snap2d();
-                             else if (nozzle_mode == "nipple") socket2d(); else stub2d();
+                             else if (nozzle_mode == "nipple") { if (!flush) socket2d(); } else stub2d();
             if (nozzle_mode == "nipple" && nipple_lock == "clamp") socket_grip();
         }
         rotate_extrude() cavity2d();
@@ -403,14 +414,14 @@ flame_t    = 1.2;        // how far they stand off the cone
 
 // raised flames licking up the cone from the flange. Separate body: print in the funnel's colour or a second one.
 module funnel_flames() {
-    k = (hub_r - stub_od/2)/(stub_z - hub_h);          // the cone's outer surface loses k of radius per mm up
+    k = (hub_r - top_r)/(top_z - hub_h);          // the cone's outer surface loses k of radius per mm up
     sl = flame_t*sqrt(1 + k*k);
     h = rands(flame_h[0], flame_h[1], flame_n, 3);
     intersection() {
         for (i = [0 : flame_n - 1]) rotate(60 + i*240/(flame_n - 1)) rotate([90, 0, 90]) linear_extrude(hub_r + 5)
             translate([0, hub_h - 0.01]) { tongue(flame_w, h[i], flame_lean); translate([-flame_w/2, -sl - 1]) square([flame_w, sl + 1.02]); }
         // the cone's surface, thickened by flame_t, with a 45 degree skirt down the hub so the flames' feet don't overhang
-        rotate_extrude() polygon([[hub_r - 0.3, hub_h - sl - 0.3], [hub_r, hub_h - sl], [hub_r + sl, hub_h], [stub_od/2 + sl, stub_z], [stub_od/2 - 0.3, stub_z]]);
+        rotate_extrude() polygon([[hub_r - 0.3, hub_h - sl - 0.3], [hub_r, hub_h - sl], [hub_r + sl, hub_h], [top_r + sl, top_z], [top_r - 0.3, top_z]]);
     }
 }
 
