@@ -128,11 +128,12 @@ np_pitch   = 25.4/11.5;
 sock_od    = 39.6;    // socket round the nipple's end
 sock_id    = 34.8;    // standard 33.4 mm, but the one bought is listed at 1.34 in (34.0): room for either; the screws take up the play
 nipple_lock = "screws";   // screws | clamp
-lock_z     = 99;      // screws: height of the two screws (the nipple fills 90 to 106)
+flush_top  = true;    // screws: a short 45 degree funnel that runs straight into the collar: least plastic, nothing juts out
+lock_z     = flush_top ? 83 : 99;   // screws: height of the two screws (the nipple fills 16 mm up from sock_seat)
 lock_r     = 24;      // screws: the collar's outside radius, so each screw has 4.5 mm of plastic to grip
-flush_top  = true;    // screws: the funnel runs straight up into the collar, so nothing juts out at the top
 lock_pilot = 2.6;     // an M3 screw cuts its own thread in this
-sock_seat  = 90;      // the nipple's end rests on a 45 degree ledge here: 16 mm goes in
+sock_seat  = flush_top ? 76 : 90;   // the nipple's end rests on a 45 degree ledge here: 16 mm goes in.
+                      // 76 leaves about 10 mm of air between the damper's cone and the funnel wall; lower chokes it
 sock_slots = 6;
 sock_slot  = 1.6;
 sock_slot_len = 13;   // fingers: the hose clamp squeezes these onto the thread
@@ -163,8 +164,10 @@ fc_top_r = A + (gap + cone_t)*s2 - hub_h;   // where the fixed cone's top meets 
 slot_half = travel/2 + asin((lever_w/2 + 0.8)/(ring_ro + gap));
 stub_t   = stub_z + stub_len;
 flush = nozzle_mode == "nipple" && nipple_lock == "screws" && flush_top;
+wall_w = (stub_od - stub_id)/2;          // funnel wall, measured across
+knee_z = np_id/2 + 0.6 + sock_seat - (hub_r - wall_w);   // flush: the wall goes straight up to here, then in at 45 degrees
 top_r = flush ? lock_r : stub_od/2;       // where the funnel's outer wall ends
-top_z = flush ? sock_seat + 1 : stub_z;
+top_z = flush ? knee_z + hub_r - lock_r : stub_z;
 rn  = (nozzle_root_d - nozzle_shrink)/2;
 rb  = rn - 2.4;
 zoc = stub_t + 2;                           // sleeve's outer cone starts
@@ -211,12 +214,11 @@ module socket2d() {
     // the ledge the nipple's end sits on; 45 degrees underneath, so it prints
     polygon([[np_id/2 + 0.6, sock_seat], [sock_id/2 + 0.1, sock_seat], [sock_id/2 + 0.1, sock_seat - (sock_id/2 + 0.1 - np_id/2 - 0.6)]]);
 }
-// funnel wall, collar and socket in one outline: the wall runs up to the collar's own radius, and the
-// ledge's 45 degree underside carries on down until it meets the inside of the wall
-module flush_top2d() let(w = (stub_od - stub_id)/2, k = (hub_r - lock_r)/(top_z - hub_h), rl = np_id/2 + 0.6,
-        zi = (rl + sock_seat - (hub_r - w) - k*hub_h)/(1 - k), ri = rl + sock_seat - zi)
-    polygon([[hub_r - w, hub_h - eps], [hub_r, hub_h - eps], [lock_r, top_z], [lock_r, stub_t - 1], [lock_r - 1, stub_t],
-             [sock_id/2, stub_t], [sock_id/2, sock_seat], [rl, sock_seat], [ri, zi]]);
+// funnel wall, collar and socket in one outline: straight up to knee_z, then a 45 degree wall of even
+// thickness whose inside runs right up to the ledge; above the screws the collar slopes back at 45 degrees
+module flush_top2d() let(rl = np_id/2 + 0.6, t = sock_seat + 16, cz = lock_z + 3.5, ro = sock_od/2)
+    polygon([[hub_r - wall_w, hub_h - eps], [hub_r, hub_h - eps], [hub_r, knee_z], [lock_r, top_z], [lock_r, cz],
+             [ro, cz + lock_r - ro], [ro, t], [sock_id/2, t], [sock_id/2, sock_seat], [rl, sock_seat], [hub_r - wall_w, knee_z]]);
 module socket_slots() for (i = [0 : sock_slots - 1]) rotate(i*360/sock_slots + 180/sock_slots) {
     translate([sock_id/2 - 1, -sock_slot/2, stub_z + stub_len - sock_slot_len]) cube([(sock_od - sock_id)/2 + 2, sock_slot, sock_slot_len + 1]);
     translate([sock_id/2 - 1, 0, stub_z + stub_len - sock_slot_len]) rotate([0, 90, 0]) cylinder(d = sock_slot, h = (sock_od - sock_id)/2 + 2, $fn = 16);
@@ -414,14 +416,14 @@ flame_t    = 1.2;        // how far they stand off the cone
 
 // raised flames licking up the cone from the flange. Separate body: print in the funnel's colour or a second one.
 module funnel_flames() {
-    k = (hub_r - top_r)/(top_z - hub_h);          // the cone's outer surface loses k of radius per mm up
+    k = flush ? 1 : (hub_r - top_r)/(top_z - hub_h);          // the cone's outer surface loses k of radius per mm up
     sl = flame_t*sqrt(1 + k*k);
     h = rands(flame_h[0], flame_h[1], flame_n, 3);
     intersection() {
         for (i = [0 : flame_n - 1]) rotate(60 + i*240/(flame_n - 1)) rotate([90, 0, 90]) linear_extrude(hub_r + 5)
             translate([0, hub_h - 0.01]) { tongue(flame_w, h[i], flame_lean); translate([-flame_w/2, -sl - 1]) square([flame_w, sl + 1.02]); }
         // the cone's surface, thickened by flame_t, with a 45 degree skirt down the hub so the flames' feet don't overhang
-        rotate_extrude() polygon([[hub_r - 0.3, hub_h - sl - 0.3], [hub_r, hub_h - sl], [hub_r + sl, hub_h], [top_r + sl, top_z], [top_r - 0.3, top_z]]);
+        rotate_extrude() polygon([[hub_r - 0.3, hub_h - sl - 0.3], [hub_r, hub_h - sl], [hub_r + sl, hub_h], if (flush) [hub_r + sl, knee_z], [top_r + sl, top_z], [top_r - 0.3, top_z], if (flush) [hub_r - 0.3, knee_z]]);
     }
 }
 
