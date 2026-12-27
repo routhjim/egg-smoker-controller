@@ -36,6 +36,7 @@
 //   part = section | one_piece | rotor | fixed | nozzle | clash (should come out empty)
 
 use <egg_controller.scad>   // nozzle_ridge(): the same thread as the tested nozzle adapter
+use <npt.scad>              // the nipple's thread
 use <flames.scad>           // tongue(): the flames on the cone
 
 part = "section";
@@ -126,7 +127,8 @@ np_root_r  = 15.8;    // thread root radius, for the clash check
 np_len     = 38.1;    // close nipple, 1-1/2 in
 np_pitch   = 25.4/11.5;
 sock_od    = 39.6;    // socket round the nipple's end
-sock_id    = 34.8;    // standard 33.4 mm, but the one bought is listed at 1.34 in (34.0): room for either; the screws take up the play
+sock_id    = 34.8;    // clamp version only: a smooth bore (tried with screws too: far too loose)
+npt_clr    = 0.3;     // screws: the socket is threaded to match the nipple; play added to the diameter (see npt.scad, rings)
 nipple_lock = "screws";   // screws | clamp
 lock_z     = 99;      // screws: height of the two screws (the nipple fills 90 to 106)
 lock_r     = 24;      // screws: the collar's outside radius, so each screw has 4.5 mm of plastic to grip
@@ -197,6 +199,7 @@ module snap_slots() for (i = [0 : snap_n - 1]) rotate(i*360/snap_n + 180/snap_n)
 module snap_groove2d() translate([stub_od/2, barb_z - 0.3]) square([barb_h + groove_clr, stub_z + stub_len + fit_gap - barb_z + 0.3]);
 
 module socket2d() {
+    if (nipple_lock == "screws") translate([np_id/2 + 0.6, sock_seat - eps]) square([sock_od/2 - np_id/2 - 0.6, stub_z + stub_len - sock_seat + eps]);  // solid: the thread is cut out of it
     translate([sock_id/2, stub_z - eps]) difference() {
         square([(sock_od - sock_id)/2, stub_len + eps]);
         if (nipple_lock == "clamp") translate([(sock_od - sock_id)/2 - clamp_dp, clamp_z[0] - stub_z]) square([clamp_dp + 1, clamp_z[1] - clamp_z[0]]);
@@ -226,12 +229,12 @@ module socket_grip() {
         polygon(concat([for (t = [0 : 3 : 357]) let(r = sock_id/2 - d(t)) [r*cos(t), r*sin(t)]],
                        [for (t = [357 : -3 : 0]) let(r = sock_id/2 + 0.2) [r*cos(t), r*sin(t)]]));
 }
-module lock_holes() for (a = [90 - 60, 90 + 60]) rotate(a) translate([sock_id/2 - 1, 0, lock_z]) rotate([0, 90, 0])
-    linear_extrude(lock_r - sock_id/2 + 2) rotate(180) hull() {          // teardrop, point up, so it prints
+module lock_holes() for (a = [90 - 60, 90 + 60]) rotate(a) translate([14, 0, lock_z]) rotate([0, 90, 0])
+    linear_extrude(lock_r - 13) rotate(180) hull() {          // teardrop, point up, so it prints
         circle(d = lock_pilot, $fn = 20);
         translate([lock_pilot/2*sqrt(2), 0]) square(0.01, center = true);
     }
-module nipple_mock() translate([0, 0, sock_seat]) difference() { cylinder(r = np_root_r, h = np_len); translate([0, 0, -1]) cylinder(d = np_id, h = np_len + 2); }
+module nipple_mock() translate([0, 0, sock_seat]) difference() { if (nipple_lock == "screws") { npt_solid(0, 17); translate([0, 0, 17]) cylinder(d = np_od, h = np_len - 17); } else cylinder(r = np_root_r, h = np_len); translate([0, 0, -1]) cylinder(d = np_id, h = np_len + 2); }
 
 module stub2d() {
     translate([stub_id/2, stub_z - eps]) square([(stub_od - stub_id)/2, stub_len + eps]);
@@ -323,7 +326,7 @@ module fixed_body() {
         damper_scale();
         if (nozzle_mode == "snap") snap_slots();
         if (nozzle_mode == "nipple" && nipple_lock == "clamp") socket_slots();
-        if (nozzle_mode == "nipple" && nipple_lock == "screws") lock_holes();
+        if (nozzle_mode == "nipple" && nipple_lock == "screws") { lock_holes(); translate([0, 0, sock_seat]) npt_cut(stub_z + stub_len - sock_seat, npt_clr); }
         if (nozzle_mode == "separate") rotate_extrude()     // the pins' groove
             polygon([[stub_od/2 + 0.1, groove_z - groove_dp - 0.1], [stub_od/2 - groove_dp, groove_z], [stub_od/2 + 0.1, groove_z + groove_dp + 0.1]]);
         // bolt holes

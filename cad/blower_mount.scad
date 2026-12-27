@@ -11,7 +11,7 @@
 //    pocket) into a nut slid into each post's side slot. The blower lead goes through the slot under
 //    the blower and up the gap to the box's fan-lead hole.
 //  * blower_duct: rectangle at the blower's outlet -> round, a slide damper, then the same socket as
-//    the funnel's nipple mode (34.8 bore, 16 mm onto the nipple, two M3 x 8 lock screws). An ear on its
+//    the funnel's nipple mode (threaded, 16 mm onto the nipple, two M3 x 8 lock screws). An ear on its
 //    back lies under the plate, two M3 x 8 screws. Seal the outlet face with 1-2 mm foam tape.
 //  * blower_gate: the damper. Slides in a slot across the duct, pushed down = shut. Lock it at any
 //    opening with an M3 x 10 thumbscrew in the sleeve. Ticks every 5 mm on its face.
@@ -24,6 +24,7 @@
 //   part = plate (front face down) | duct (socket end down) | gate (flat) | fit_test (flat)
 //        | assembly | installed | exploded | check (must come out empty)
 
+use <npt.scad>            // the nipple's thread
 use <rear_box.scad>       // box_demo(), shell(), cover()
 
 part = "assembly";
@@ -60,7 +61,7 @@ lead_hole = [[40, -10], [54, -2]];   // the blower lead to the back
 
 // ---------------------------------------------------------------- the duct (built in its print frame: axis = z, socket mouth on z = 0)
 np_od   = 33.4;  np_id = 26.6;  np_len = 46;   // the hex nipple bought: 46 long, ~17.5 thread each end
-sock_id = 34.8;  sock_od = 39.6;  sock_in = 16;   // as one_piece_funnel's nipple mode
+sock_od = 39.6;  sock_in = 16;  npt_clr = 0.3;   // as one_piece_funnel's nipple mode
 lock_z  = 8.5;   lock_r = 24;  lock_pilot = 2.6;
 tube_id = 30;    tube_od = 36;
 z_tube  = sock_in + 3;          // socket ledge -> tube
@@ -164,13 +165,16 @@ module duct_solid() {
     }
 }
 module duct_void() {
-    translate([0, 0, -eps]) cylinder(d = sock_id, h = sock_in + eps);                   // socket
-    hull() { round_slab(sock_in - eps, sock_id); round_slab(sock_in + (sock_id - np_id - 1.2)/2, np_id + 1.2); }   // 45 degree ledge the nipple's end rests on
-    cylinder(d = tube_id, h = z_tr + 1);
+    translate([0, 0, sock_in]) rotate([180, 0, 0]) npt_cut(sock_in, npt_clr);           // threaded socket, mouth on the bed
+    // the thread ends in a 28 mm throat the nipple stops against, 45 degrees both ways
+    hull() { round_slab(sock_in - 0.02, 31); round_slab(sock_in + 1.5, 28); }
+    cylinder(d = 28, h = z_tr);
+    hull() { round_slab(sock_in + 2, 28); round_slab(sock_in + 3, tube_id); }
+    translate([0, 0, sock_in + 3]) cylinder(d = tube_id, h = z_tr + 1 - sock_in - 3);
     hull() { round_slab(z_tr, tube_id); rect_slab(L - 3, 0); }
     hull() { rect_slab(L - 3, 0); translate([0, 0, L + 1]) rect_slab(-eps, 0); }
     // lock screw pilots, two, on the lower side
-    for (a = [180 - 60, 180 + 60]) rotate(a) translate([sock_id/2 - 1, 0, lock_z]) teardrop_x(lock_pilot, lock_r - sock_id/2 + 2);
+    for (a = [180 - 60, 180 + 60]) rotate(a) translate([14, 0, lock_z]) teardrop_x(lock_pilot, lock_r - 13);
     // damper slot: from the far wall (seat) up through the sleeve
     translate([-tube_id/2 - 0.8, -slot_w, z_gate - slot_t/2]) cube([tube_id/2 + 0.8 + sleeve_top + 1, 2*slot_w, slot_t]);
     // thumbscrew pilot
@@ -221,7 +225,7 @@ module blower_mock() color("#222") difference() {
 box_bc = [44, 29];  box_depth = 35.8;
 module to_box() translate([cx - box_bc[0], cy - box_bc[1], -pl_t - gap - box_depth]) children();
 module nipple_mock() to_blower() translate([0, 0, -(np_len - sock_in)]) color("silver") difference() {
-    cylinder(d = np_od, h = np_len);
+    union() { cylinder(d = np_od, h = np_len - 17); translate([0, 0, np_len]) rotate([180, 0, 0]) npt_solid(0, 17.01); }
     translate([0, 0, -1]) cylinder(d = np_id, h = np_len + 2);
 }
 
