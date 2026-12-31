@@ -497,11 +497,21 @@ static void drawOled() {
   auto shown = [](float f) { return unitC ? (f - 32.0f) * 5.0f / 9.0f : f; };
   oled.clearDisplay();
   oled.setTextColor(SSD1306_WHITE);
-  oled.setTextSize(4);
-  oled.setCursor(0, 0);
+  bool two = false;                              // a food probe is plugged in: both temperatures, side by side
+#if USE_FOOD_PROBE
+  two = !isnan(foodF);
+  if (two) {
+    oled.setTextSize(1);
+    oled.setCursor(0, 0);  oled.print("PIT");
+    oled.setCursor(68, 0); oled.print("FOOD");
+    oled.setTextSize(3);
+    oled.setCursor(68, 10); oled.print((int)lroundf(shown(foodF)));
+  }
+#endif
+  oled.setTextSize(two ? 3 : 4);
+  oled.setCursor(0, two ? 10 : 0);
   if (isnan(pitF)) oled.print("---"); else oled.print((int)lroundf(shown(pitF)));
-  oled.setTextSize(2);
-  oled.print(unitC ? "C" : "F");
+  if (!two) { oled.setTextSize(2); oled.print(unitC ? "C" : "F"); }
   oled.setTextSize(1);
   oled.setCursor(0, 36);
   if (overTemp) oled.print("OVER TEMP - FAN OFF");
@@ -515,10 +525,7 @@ static void drawOled() {
   else oled.print("OFF");
   oled.setCursor(0, 46);
   oled.print("fan "); oled.print((int)lroundf(out.fanPct)); oled.print("%  "); oled.print(fanRpm); oled.print(" rpm");
-  oled.setCursor(0, 56);
-#if USE_FOOD_PROBE
-  if (!isnan(foodF)) { oled.print("food "); oled.print((int)lroundf(shown(foodF))); oled.print("  "); }
-#endif
+  oled.setCursor(0, 56);                         // the address has this line to itself: it needs up to 18 characters
   if (WiFi.status() == WL_CONNECTED) oled.print(WiFi.localIP());
   else if (apOn) { oled.print("AP "); oled.print(WiFi.softAPIP()); }
   else oled.print("WiFi...");

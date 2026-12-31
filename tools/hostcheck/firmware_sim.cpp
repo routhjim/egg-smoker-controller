@@ -447,6 +447,18 @@ int main(int argc, char **argv) {
   run(10);
   check(overTemp && sim::pwm == 0, "above the alarm temperature the fan is stopped");
 
+#if USE_OLED
+  printf("Display: widest line of small text %d of 128 px: \"%s\"\n", oled.widest, oled.widestText.c_str());
+  check(oled.widest <= 128, "no line of text runs off the display");
+#if USE_FOOD_PROBE
+  { const float was = foodF, wasPit = pitF; foodF = 888; pitF = 888; drawOled();
+    printf("    with a food probe: \"%s\"\n", oled.shown.c_str());
+    check(oled.shown.find("PIT") != std::string::npos && oled.shown.find("FOOD") != std::string::npos && oled.widest <= 128 && oled.bigs == 2 && oled.bigStart[0] == 68 && oled.bigEnd[0] <= 128
+          && oled.bigStart[1] == 0 && oled.bigEnd[1] == 54 && oled.bigEnd[1] + 10 <= oled.bigStart[0], "pit and food both fit with three digits, with a gap between");
+    foodF = was; pitF = wasPit; }
+#endif
+#endif
+
   if (csv) fclose(csv);
   printf("%s (%d failed)\n", failures ? "FAILED" : "ALL PASSED", failures);
   return failures ? 1 : 0;
